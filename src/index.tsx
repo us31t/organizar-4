@@ -1,0 +1,54 @@
+import { LocationProvider, Router, Route, hydrate, prerender as ssr } from 'preact-iso';
+import { h, JSX } from 'preact';
+import { Header } from './components/Header.jsx';
+import { Home } from './pages/Home/index.jsx';
+import Todo from './pages/Todo/index.jsx';
+import { NotFound } from './pages/_404.jsx';
+import './style.css';
+import { ThemeProvider } from './components/ThemeToggle.js';
+import dayjs from 'dayjs';
+import relativeTime from 'dayjs/plugin/relativeTime';
+import 'dayjs/locale/de';
+
+export function App() {
+	return (
+		<ThemeProvider>
+			<LocationProvider>
+				<Header />
+				<main>
+					<Router>
+						<Route path="/" component={Home} />
+						<Route default component={NotFound} />
+						<Route path="/todos" component={Todo} />
+					</Router>
+				</main>
+			</LocationProvider>
+		</ThemeProvider>
+	);
+}
+
+if (typeof window !== 'undefined') {
+	hydrate(<App />, document.getElementById('app'));
+}
+
+ 
+
+dayjs.extend(relativeTime);
+dayjs.locale('de');
+
+interface TimePassedProps {
+  timestamp: string | number | Date;
+}
+
+export function TimePassed({ timestamp }: TimePassedProps): JSX.Element {
+  // Jetzt ist .fromNow() garantiert als Funktion verfügbar
+  const timeAgo = dayjs(timestamp).fromNow(); 
+  
+  return <span class="time">{timeAgo}</span>;
+}
+
+export async function prerender(data) {
+	return await ssr(<App {...data} />);
+}
+
+

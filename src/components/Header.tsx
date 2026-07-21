@@ -1,0 +1,89 @@
+import { useLocation } from 'preact-iso';
+import { useTheme } from './ThemeToggle';
+import { exportToMarkdown, importFromMarkdown } from '../pages/Todo/taskMarkdown';
+
+export function Header() {
+	const { url } = useLocation();
+	const { isDark, toggleTheme } = useTheme();
+
+	// Exportiert die Daten und stößt einen Browser-Download an
+	const handleExport = async () => {
+		try {
+			const markdown = await exportToMarkdown();
+			const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8;' });
+			const url = URL.createObjectURL(blob);
+			
+			const link = document.createElement('a');
+			link.href = url;
+			link.download = `aufgaben-export-${new Date().toISOString().split('T')[0]}.md`;
+			
+			document.body.appendChild(link);
+			link.click();
+			
+			document.body.removeChild(link);
+			URL.revokeObjectURL(url);
+		} catch (error) {
+			console.error('Export fehlgeschlagen:', error);
+			alert('Fehler beim Exportieren der Daten.');
+		}
+	};
+
+	// Öffnet den Dateidialog, liest die Markdown-Datei und importiert sie
+	const handleImport = async () => {
+		try {
+			// Erstellt ein verstecktes File-Input-Element für maximale Browser-Kompatibilität
+			const input = document.createElement('input');
+			input.type = 'file';
+			input.accept = '.md,.txt';
+
+			input.onchange = async (e) => {
+				const file = (e.target as HTMLInputElement).files?.[0];
+				if (!file) return;
+
+				const reader = new FileReader();
+				reader.onload = async (evt) => {
+					const text = evt.target?.result;
+					if (typeof text === 'string') {
+						await importFromMarkdown(text);
+						alert('Import erfolgreich abgeschlossen! Bitte lade die Seite neu.');
+						// Optional: window.location.reload(); um die UI direkt zu aktualisieren
+					}
+				};
+				reader.readAsText(file);
+			};
+
+			input.click();
+		} catch (error) {
+			console.error('Import fehlgeschlagen:', error);
+			alert('Fehler beim Importieren der Datei.');
+		}
+	};
+
+	return (
+		<header>
+			<nav>
+				<a href="/" class={url == '/' && 'active'}>
+					Home
+				</a>
+				<a href="/todos" class={url == '/todos' && 'active'}>
+					Todos
+				</a>
+				<a href="/404" class={url == '/404' && 'active'}>
+					404
+				</a>
+
+				<a onClick={handleExport} title="Als Markdown exportieren" aria-label="Export Markdown">
+					Export
+				</a>
+
+				<a onClick={handleImport} title="Markdown importieren" aria-label="Import Markdown">
+					Import
+				</a>
+
+				<button onClick={toggleTheme} class="theme-toggle" aria-label="Toggle dark mode">
+					{isDark ? '☀️' : '🌙'}
+				</button>
+			</nav>
+		</header>
+	);
+}

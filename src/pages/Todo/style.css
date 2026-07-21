@@ -1,0 +1,60 @@
+.lists {
+	display: flex;
+	flex-wrap: wrap;
+
+	.tasks {
+		margin: 0 1rem 0 0;
+		background: #f2f2f2;
+
+		h3 {
+				padding: 0 0 0 2rem;
+		}
+
+		.task {
+				display: flex;
+				align-items: center;	 /* vertical alignment */
+				gap: 0.5rem;
+
+				label {
+						font-size: 1.5rem;
+				}
+
+				.task-details {
+						background: #f9f9f9;
+						padding: 1rem;
+						margin: 1rem;
+
+						.overdue {
+							background: rgba(255, 63, 63, 0.8);
+							color: white;
+							padding: 0.3rem 0.6rem;
+							margin: 0.3rem;
+							border-radius: 1.3rem;
+						}
+				}
+		}
+	}
+
+	.tag {
+		background: rgba(2, 108, 214, 0.8);
+		color: white;
+		padding: 0.3rem 0.6rem;
+		margin: 0.3rem;
+		border-radius: 1.3rem;
+	}
+
+}
+
+@media (prefers-color-scheme: dark) {
+	.lists {
+		.tasks {
+			color:var(--contrast-color);
+			background:  var(--main-color);
+			.task {
+				.task-details {
+					background: var(--main-color-80);
+				}
+			}
+		}
+	}
+}

@@ -1,6 +1,6 @@
 # organizar
 
-This is a private project for a simple todo list
+This is a private project for fun - a simple todo list
 
 ## features
 

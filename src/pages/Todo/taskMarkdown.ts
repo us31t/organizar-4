@@ -32,7 +32,7 @@ export async function exportToMarkdown(): Promise<string> {
  */
 export async function importFromMarkdown(markdown: string): Promise<void> {
 	const lines = markdown.split("\n");
-	const groups: TaskList[] = [];
+	const tasksLists: TaskList[] = [];
 	
 	let currentGroup: TaskList | null = null;
 	let listCounter = Date.now();  
@@ -41,7 +41,6 @@ export async function importFromMarkdown(markdown: string): Promise<void> {
 	for (const line of lines) {
 		const trimmed = line.trim();
 
-		// 1. Suche nach Listen-Überschriften (## Listenname)
 		if (trimmed.startsWith("## ")) {
 			const name = trimmed.replace("## ", "").trim();
 			currentGroup = {
@@ -49,18 +48,17 @@ export async function importFromMarkdown(markdown: string): Promise<void> {
 				name: name,
 				items: []
 			};
-			groups.push(currentGroup);
+			tasksLists.push(currentGroup);
 			continue;
 		}
 
-		// 2. Suche nach Aufgaben innerhalb einer Liste (- [ ] Text oder - [x] Text)
 		if (currentGroup && (trimmed.startsWith("- [ ]") || trimmed.toLowerCase().startsWith("- [x]"))) {
-			// Prüfe, ob die Aufgabe als erledigt markiert ist
+
 			const isDone = trimmed.toLowerCase().startsWith("- [x]");
 			
 			// Entferne das Markdown-Präfix
 			let cleanText = trimmed.replace(/^-\s*\[[ xX]\]\s*/, "").trim();
-			let dueDate: Date = new Date();
+			var dueDate : Date | null = null;
 
 			const dateRegex = /\(Due:\s*(\d{4}-\d{2}-\d{2})\)$/;
 			const match = cleanText.match(dateRegex);
@@ -68,15 +66,12 @@ export async function importFromMarkdown(markdown: string): Promise<void> {
 			if (match && match[1]) {
 				dueDate = new Date(match[1]);
 				cleanText = cleanText.replace(dateRegex, "").trim();
-			} else {
-				// Standardwert falls kein Datum im Text definiert ist
-				dueDate = new Date(); 
 			}
 
 			const todo: Task = {
 				id: itemCounter++,
 				text: cleanText,
-				dueDate: dueDate,
+				dueDate: dueDate ,
 				done: isDone
 			};
 
@@ -84,8 +79,7 @@ export async function importFromMarkdown(markdown: string): Promise<void> {
 		}
 	}
 
-	// Speichere alle parsierten Listen nacheinander in der IndexedDB
-	for (const group of groups) {
-		await taskDb.upsertGroup(group);
+	for (const taskList of tasksLists) {
+		await taskDb.upsertList(taskList);
 	}
 }

@@ -4,8 +4,8 @@ import ListEntry from "./components/ListEntry";
 export interface Task {
 	id: number;
 	text: string;
-	dueDate: Date;
-	done: boolean;
+	dueDate: Date | null;
+	done: boolean | false;
 }
 
 export interface TaskList {
@@ -210,4 +210,50 @@ export const taskDb = {
 				})
 		);
 	},
+
+	async updateTask(listId: number, taskId: number, updatedFields: Partial<Omit<Task, "id">>): Promise<void> {
+		return runTx<void>(
+			TABLE_LISTS,
+			"readwrite",
+			(store) =>
+				new Promise((resolve, reject) => {
+					// Wichtig: Sicherstellen, dass die ID ein echtes Number-Objekt ist
+					const getReq = store.get(Number(listId));
+
+					getReq.onsuccess = () => {
+						const list = getReq.result as TaskList | undefined;
+						
+						if (!list) {
+							reject(new Error(`Liste mit ID ${listId} wurde in IndexedDB nicht gefunden.`));
+							return;
+						}
+
+						// Index der Aufgabe finden
+						const taskIndex = list.items.findIndex((item) => item.id === Number(taskId));
+						if (taskIndex === -1) {
+							reject(new Error(`Aufgabe mit ID ${taskId} nicht in der Liste ${listId} gefunden.`));
+							return;
+						}
+
+						// Datums-Korrektur: Falls ein String für das Datum übergeben wurde
+						if (updatedFields.dueDate && !(updatedFields.dueDate instanceof Date)) {
+							updatedFields.dueDate = new Date(updatedFields.dueDate);
+						}
+
+						// Erstellt ein komplett neues Objekt für saubere Reaktivität
+						list.items[taskIndex] = {
+							...list.items[taskIndex],
+							...updatedFields
+						};
+
+						const putReq = store.put(list);
+						putReq.onsuccess = () => resolve();
+						putReq.onerror = () => reject(putReq.error);
+					};
+
+					getReq.onerror = () => reject(getReq.error);
+				})
+		);
+	},
+
 };

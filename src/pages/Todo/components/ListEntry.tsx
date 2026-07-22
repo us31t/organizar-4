@@ -10,8 +10,10 @@ type ListEntryProps = {
 	setGroups: Dispatch<StateUpdater<TaskList[]>>;
 };
 
-export default function ListEntry({ task: task, index, taskList: taskList, taskListIndex: taskListIndex, setGroups }: ListEntryProps) {
+export default function ListEntry({ task, index, taskList, taskListIndex, setGroups }: ListEntryProps) {
+
 	const [editMode, setEditMode] = useState(false);
+	const [editText, setEditText] = useState(task.text);
 
 	const handleDeleteOfEntry = async (groupId: number, todoId: number) => {
 		try {
@@ -25,13 +27,33 @@ export default function ListEntry({ task: task, index, taskList: taskList, taskL
 	const updateDoneFor = async (taskId: number) => {
 		try {
 			await taskDb.updateDoneFor(taskId);
+			// Tipp: Hier solltest du idealerweise auch setGroups aktualisieren, damit die UI sofort reagiert!
 		} catch (error) {
 			console.error("Could not update entry:", error);
 		}
 	}
 
-	const triggerEditMode = async (task: Task) => {
+	const triggerEditMode = () => {
+		// Setzt den Text zurück auf den Originalwert, falls der Nutzer "Cancel" klickt
+		setEditText(task.text);
 		setEditMode(prev => !prev);
+	}
+
+	const handleUpdateTask = async (listId: number, taskId: number) => {
+		try {
+			await taskDb.updateTask(listId, taskId, { text: editText });
+			
+			// 3. WICHTIG: Preact-State aktualisieren, damit die Änderung sofort im UI sichtbar ist
+			setGroups(prev => prev.map(g => 
+				g.id === listId 
+					? { ...g, items: g.items.map(i => i.id === taskId ? { ...i, text: editText } : i) } 
+					: g
+			));
+			
+			setEditMode(false);
+		} catch (error) {
+			console.error("Could not update entry:", error);
+		}
 	}
 
 	return (
@@ -43,7 +65,6 @@ export default function ListEntry({ task: task, index, taskList: taskList, taskL
 						<input 
 							id={`task-${task.id}`}
 							type="checkbox"  
-							value={`task-${task.id}`} 
 							onClick={() => updateDoneFor(task.id)}
 							checked={task.done}
 						/>
@@ -53,21 +74,25 @@ export default function ListEntry({ task: task, index, taskList: taskList, taskL
 						</label>
 					</div>
 				) : (
-					<input type="text" value={task.text} placeholder={task.text} />
+					<input 
+						type="text" 
+						value={editText} 
+						onInput={(e) => setEditText((e.target as HTMLInputElement).value)} 
+					/>
 				)}
 
 				<span class="task-details">
 					{!editMode ? (
-					<div>
-						<span onClick={() => handleDeleteOfEntry(taskList.id, task.id)} class="delete-entry">🗑</span>
-						<span onClick={() => triggerEditMode(task)}>🖊</span>
-					</div>
-				) : (
-					<div>
-						<span onClick={() => triggerEditMode(task)}>Cancle</span>
-						<span>Save</span>
-					</div>
-				)}
+						<div>
+							<span onClick={() => handleDeleteOfEntry(taskList.id, task.id)} class="delete-entry">🗑</span>
+							<span onClick={triggerEditMode} class="edit-entry">🖊</span>
+						</div>
+					) : (
+						<div>
+							<button onClick={triggerEditMode}>Cancel</button>
+							<button onClick={() => handleUpdateTask(taskList.id, task.id)}>Save</button>
+						</div>
+					)}
 				</span>
 			</section>
 		</li>

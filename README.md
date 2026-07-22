@@ -1,15 +1,19 @@
-# `create-preact`
+# organizar
 
-<h2 align="center">
-  <img height="256" width="256" src="./src/assets/preact.svg">
-</h2>
+This is a private project for a simple todo list
 
-<h3 align="center">Get started using Preact and Vite!</h3>
+## features
+
+- create lists
+- create tasks in lists
+- export your data to markdown
+- edit your data in markdown (e.g. with AI)
+- import your data again and edit in a nice web-ui
 
 ## Getting Started
 
--   `npm run dev` - Starts a dev server at http://localhost:5173/
+- `npm run dev` - Starts a dev server at http://localhost:5173/
 
--   `npm run build` - Builds for production, emitting to `dist/`. Prerenders all found routes in app to static HTML
+- `npm run build` - Builds for production, emitting to `dist/`. Prerenders all found routes in app to static HTML
 
--   `npm run preview` - Starts a server at http://localhost:4173/ to test production build locally
+- `npm run preview` - Starts a server at http://localhost:4173/ to test production build locally

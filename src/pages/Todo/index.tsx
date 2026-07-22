@@ -1,19 +1,20 @@
 import "./style.css";
 import { useEffect, useState } from "preact/hooks";
-import { taskDb, type Todo, type TodoListGroup } from "./taskDb";
-import TodoGroup from "./components/TodoGroup";
+import { taskDb, type Task, type TaskList } from "./taskDb";
+import ListEntry from "./components/ListEntry";
+import GroupEntry from "./components/GroupEntry";
 
 export default function TodoList() {
-	const [groups, setGroups] = useState<TodoListGroup[]>([]);
-	const [groupName, setGroupName] = useState("");
+	const [taskLists, setTaskLists] = useState<TaskList[]>([]);
+	const [taskListName, setTaskListName] = useState("");
 	const [todoDrafts, setTodoDrafts] = useState<Record<number, string>>({});
 
 	useEffect(() => {
-		taskDb.loadGroups().then(setGroups).catch(console.error);
+		taskDb.loadLists().then(setTaskLists).catch(console.error);
 	}, []);
 
 	const handleGroupInput = (e: Event) => {
-		setGroupName((e.currentTarget as HTMLInputElement).value);
+		setTaskListName((e.currentTarget as HTMLInputElement).value);
 	};
 
 	const handleInputTodoDraft = (groupId: number, e: Event) => {
@@ -24,22 +25,23 @@ export default function TodoList() {
 	const handleCreateList = async (e: Event) => {
 		e.preventDefault();
 
-		const trimmed = groupName.trim();
+		const trimmed = taskListName.trim();
 		if (!trimmed) return;
 
-		const newGroup: TodoListGroup = {
+		const newTaskList: TaskList = {
 			id: Date.now(),
 			name: trimmed,
 			items: [],
 		};
 
 		// UI immediately
-		setGroups((prev) => prev.concat(newGroup));
-		setGroupName("");
+		setTaskLists((prev) => prev.concat(newTaskList));
+		setTaskListName("");
 
 		// Persist
-		await taskDb.upsertGroup(newGroup);
+		await taskDb.upsertList(newTaskList);
 	};
+
 
 	const handleAddTodoToGroup = async (groupId: number, e: Event) => {
 		e.preventDefault();
@@ -47,48 +49,51 @@ export default function TodoList() {
 		const draft = (todoDrafts[groupId] ?? "").trim();
 		if (!draft) return;
 
-		const group = groups.find((g) => g.id === groupId);
+		const group = taskLists.find((g) => g.id === groupId);
 		if (!group) return;
 
-		const newTodo: Todo = { id: Date.now(), text: draft, dueDate:new Date("2025-07-05"), };
+		const newTask: Task = { id: Date.now(), text: draft, dueDate:new Date("2025-07-05"), done:false};
 
-		const updatedGroup: TodoListGroup = {
+		const updatedTaskList: TaskList = {
 			...group,
-			items: group.items.concat(newTodo),
+			items: group.items.concat(newTask),
 		};
 
 		// Update UI immediately
-		setGroups((prev) => prev.map((g) => (g.id === groupId ? updatedGroup : g)));
+		setTaskLists((prev) => prev.map((g) => (g.id === groupId ? updatedTaskList : g)));
 
 		// Clear draft for that list
 		setTodoDrafts((prev) => ({ ...prev, [groupId]: "" }));
 
 		// Persist
-		await taskDb.upsertGroup(updatedGroup);
+		await taskDb.upsertList(updatedTaskList);
 	};
 
+
 	return (
-		<div>
-			<form onSubmit={handleCreateList}>
+		<div class="list-page">
+			<form class="add-a-list-form" onSubmit={handleCreateList}>
 				<label>
-					<span>Add List</span>
-					<input value={groupName} onInput={handleGroupInput} />
+					<span>Add a list</span>
+					<input value={taskListName} onInput={handleGroupInput} />
 				</label>
-				<button type="submit">Create List</button>
+				<button type="submit">Create a list</button>
 			</form>
 
 			<div class="lists">
-				{groups.map((group) => (
-					<TodoGroup
+				{taskLists.map((group, index) => (
+					<GroupEntry
+						groupIndex = {index}
 						key={group.id}
 						group={group}
 						draft={todoDrafts[group.id] ?? ""}
 						onDraftChange={(e) => handleInputTodoDraft(group.id, e)}
 						onAddTodo={(e) => handleAddTodoToGroup(group.id, e)}
+						setGroups={setTaskLists}
 					/>
 				))}
 
-				{groups.length === 0 && <p>(no lists yet)</p>}
+				{taskLists.length === 0 && <p>(no lists yet)</p>}
 			</div>
 		</div>
 	);

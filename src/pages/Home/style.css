@@ -13,19 +13,29 @@ img:hover {
 	column-gap: 1.5rem;
 }
 
+.home .info {
+	padding: 0.75rem 1.5rem;
+	border-radius: 0.5rem;
+	color: var(--contrast-color);
+	background-color: var(--main-color-40);
+	border: 1px solid var(--contrast-color-80);
+	display: flex;
+	flex-direction: column;
+}
+
 .resource {
 	padding: 0.75rem 1.5rem;
 	border-radius: 0.5rem;
 	text-align: left;
 	text-decoration: none;
-	color: #222;
-	background-color: #f1f1f1;
-	border: 1px solid transparent;
+	color: var(--contrast-color);
+	background-color: var(--main-color);
+	border: 1px solid var(--contrast-color-80);
 }
 
 .resource:hover {
 	border: 1px solid #000;
-	box-shadow: 0 25px 50px -12px #673ab888;
+	box-shadow: 0 12.5px 30px -6px var(--primary-color);
 }
 
 @media (max-width: 639px) {
@@ -38,8 +48,8 @@ img:hover {
 
 @media (prefers-color-scheme: dark) {
 	.resource {
-		color: #ccc;
-		background-color: #161616;
+		color: var(--contrast-color);
+		background-color: var(--main-color);
 	}
 	.resource:hover {
 		border: 1px solid #bbb;

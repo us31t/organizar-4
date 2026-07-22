@@ -1,60 +1,105 @@
-.lists {
-	display: flex;
-	flex-wrap: wrap;
+.list-page {
 
-	.tasks {
-		margin: 0 1rem 0 0;
-		background: #f2f2f2;
+	ul {
+		padding: 0;
 
-		h3 {
+		li {
+			list-style-type: none;
+		}
+	}
+
+	input[type="checkbox"]:checked + label {
+		text-decoration: line-through;
+	}
+
+	.lists {
+		display: flex;
+		flex-wrap: wrap;
+		
+		.tasks {
+			margin: 0.5rem;
+			background:  var(--contrast-color-20);
+			color:var(--contrast-color);
+
+			h3 {
 				padding: 0 0 0 2rem;
-		}
+				display: inline-block;
+			}
 
-		.task {
-				display: flex;
-				align-items: center;	 /* vertical alignment */
-				gap: 0.5rem;
+			.task :nth-child(3) {
+				margin-left: auto;
+			}
 
-				label {
-						font-size: 1.5rem;
-				}
+			.task {
+					display: flex;
+					align-items: center;	 /* vertical alignment */
+					gap: 0.5rem;
+					background: var(--main-color-80);
+					margin: 1rem;
+					
+					.number {
+						font-size: 0.7em;
+						position: relative;
+						top: -0.1em;
+						margin: 0 0.5rem 0 0;
+					}
+					
 
-				.task-details {
-						background: #f9f9f9;
-						padding: 1rem;
-						margin: 1rem;
+					label {
+							font-size: 1.5rem;
+					}
 
-						.overdue {
-							background: rgba(255, 63, 63, 0.8);
-							color: white;
-							padding: 0.3rem 0.6rem;
-							margin: 0.3rem;
-							border-radius: 1.3rem;
+					&:hover {
+						.task-details {
+							visibility: visible;
 						}
-				}
+					}
+
+					.task-details {
+							padding: 0.3rem;
+							
+							visibility: hidden;
+
+							.overdue {
+								background: rgba(255, 63, 63, 0.8);
+								color: rgb(var(--color-white));
+								padding: 0.3rem 0.6rem;
+								margin: 0.3rem;
+								border-radius: 1.3rem;
+							}
+
+
+					}
+			}
+
+			.delete-entry, .delete-group {
+				margin: 0 0 0 1rem;
+				cursor: pointer;
+				padding: 0 0.3rem;
+				color: red;
+			}
+
+			.add-list-entry-form {
+				margin: 0.6rem;
+			}
+		}
+
+		.tag {
+			background: rgba(2, 108, 214, 0.8);
+			color: white;
+			padding: 0.3rem 0.6rem;
+			margin: 0.3rem;
+			border-radius: 1.3rem;
 		}
 	}
 
-	.tag {
-		background: rgba(2, 108, 214, 0.8);
-		color: white;
-		padding: 0.3rem 0.6rem;
-		margin: 0.3rem;
-		border-radius: 1.3rem;
+	.add-a-list-form {
+		background: var(--contrast-color-20);
+		padding: 1rem;
+		margin: 1rem;
 	}
-
 }
 
 @media (prefers-color-scheme: dark) {
-	.lists {
-		.tasks {
-			color:var(--contrast-color);
-			background:  var(--main-color);
-			.task {
-				.task-details {
-					background: var(--main-color-80);
-				}
-			}
-		}
-	}
+ 
 }

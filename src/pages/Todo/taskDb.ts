@@ -1,14 +1,17 @@
-// src/taskDb.ts
-export interface Todo {
+import ListEntry from "./components/ListEntry";
+ 
+
+export interface Task {
 	id: number;
 	text: string;
 	dueDate: Date;
+	done: boolean;
 }
 
-export interface TodoListGroup {
+export interface TaskList {
 	id: number;
 	name: string;
-	items: Todo[];
+	items: Task[];
 }
 
 const DB_NAME = "my-tasks";
@@ -66,30 +69,144 @@ function runTx<T>(
 }
 
 export const taskDb = {
-	async loadGroups(): Promise<TodoListGroup[]> {
-		return runTx<TodoListGroup[]>(
+	async loadLists(): Promise<TaskList[]> {
+		return runTx<TaskList[]>(
 			TABLE_LISTS,
 			"readonly",
 			(store) =>
 				new Promise((resolve, reject) => {
 					const req = store.getAll();
 
-					req.onsuccess = () => resolve(req.result as TodoListGroup[]);
+					req.onsuccess = () => resolve(req.result as TaskList[]);
 					req.onerror = () => reject(req.error);
 				})
 		);
 	},
 
-	async upsertGroup(group: TodoListGroup): Promise<void> {
+	async upsertList(list: TaskList): Promise<void> {
 		return runTx<void>(
 			TABLE_LISTS,
 			"readwrite",
 			(store) =>
 				new Promise((resolve, reject) => {
-					const req = store.put(group);
+					const req = store.put(list);
 
 					req.onsuccess = () => resolve();
 					req.onerror = () => reject(req.error);
+				})
+		);
+	},
+
+	async deleteList(listId: number): Promise<void> {
+		return runTx<void>(
+			TABLE_LISTS,
+			"readwrite",
+			(store) =>
+				new Promise((resolve, reject) => {
+					const req = store.delete(listId);
+					req.onsuccess = () => resolve();
+					req.onerror = () => reject(req.error);
+				})
+		);
+	},
+
+	async updateDoneFor(entryId: number): Promise<void> {
+		return runTx<void>(
+			TABLE_LISTS,
+			"readwrite",
+			(store) =>
+				new Promise((resolve, reject) => {
+					const getReq = store.getAll();
+
+					getReq.onsuccess = () => {
+						const lists = getReq.result as TaskList[];
+						let targetList: TaskList | undefined;
+						let targetEntry: Task | undefined;
+
+						for (const list of lists) {
+							const entry = list.items.find((item) => item.id === entryId);
+							if (entry) {
+								targetList = list;
+								targetEntry = entry;
+								break;
+							}
+						}
+
+						if (!targetList || !targetEntry) {
+							reject(new Error(`Eintrag mit ID ${entryId} wurde nicht gefunden.`));
+							return;
+						}
+
+						targetEntry.done = !targetEntry.done;
+
+						const putReq = store.put(targetList);
+						putReq.onsuccess = () => resolve();
+						putReq.onerror = () => reject(putReq.error);
+					};
+
+					getReq.onerror = () => reject(getReq.error);
+				})
+		);
+	},
+
+	async deleteListEntry(listId: number, entryId: number): Promise<void> {
+		return runTx<void>(
+			TABLE_LISTS,
+			"readwrite",
+			(store) =>
+				new Promise((resolve, reject) => {
+					const getReq = store.get(listId);
+
+					getReq.onsuccess = () => {
+						const list = getReq.result as TaskList | undefined;
+						
+						if (!list) {
+							reject(new Error(`Liste mit ID ${listId} nicht gefunden.`));
+							return;
+						}
+
+						list.items = list.items.filter((item) => item.id !== entryId);
+
+						const putReq = store.put(list);
+						putReq.onsuccess = () => resolve();
+						putReq.onerror = () => reject(putReq.error);
+					};
+
+					getReq.onerror = () => reject(getReq.error);
+				})
+		);
+	},
+
+	async toggleEntryDone(listId: number, entryId: number, done: boolean): Promise<void> {
+		return runTx<void>(
+			TABLE_LISTS,
+			"readwrite",
+			(store) =>
+				new Promise((resolve, reject) => {
+					const getReq = store.get(listId);
+
+					getReq.onsuccess = () => {
+						const list = getReq.result as TaskList | undefined;
+						
+						if (!list) {
+							reject(new Error(`Liste mit ID ${listId} nicht gefunden.`));
+							return;
+						}
+
+						const entry = list.items.find((item) => item.id === entryId);
+						if (!entry) {
+							reject(new Error(`Eintrag mit ID ${entryId} nicht gefunden.`));
+							return;
+						}
+
+						entry.done = done;
+
+						const putReq = store.put(list);
+						putReq.onsuccess = () => resolve();
+						putReq.onerror = () => reject(putReq.error);
+					};
+
+					getReq.onerror = () => reject(getReq.error);
 				})
 		);
 	},

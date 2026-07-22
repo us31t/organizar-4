@@ -2,6 +2,7 @@ import { LocationProvider, Router, Route, hydrate, prerender as ssr } from 'prea
 import { h, JSX } from 'preact';
 import { Header } from './components/Header.jsx';
 import { Home } from './pages/Home/index.jsx';
+import {Support} from './pages/Support/index.jsx'
 import Todo from './pages/Todo/index.jsx';
 import { NotFound } from './pages/_404.jsx';
 import './style.css';
@@ -19,7 +20,8 @@ export function App() {
 					<Router>
 						<Route path="/" component={Home} />
 						<Route default component={NotFound} />
-						<Route path="/todos" component={Todo} />
+						<Route path="/lists" component={Todo} />
+						<Route path="/support" component={Support} />
 					</Router>
 				</main>
 			</LocationProvider>
@@ -34,17 +36,17 @@ if (typeof window !== 'undefined') {
  
 
 dayjs.extend(relativeTime);
-dayjs.locale('de');
+dayjs.locale('en');
 
 interface TimePassedProps {
   timestamp: string | number | Date;
 }
 
 export function TimePassed({ timestamp }: TimePassedProps): JSX.Element {
-  // Jetzt ist .fromNow() garantiert als Funktion verfügbar
-  const timeAgo = dayjs(timestamp).fromNow(); 
-  
-  return <span class="time">{timeAgo}</span>;
+
+	const timeAgo = dayjs(timestamp).fromNow(); 
+
+	return <span class="time">{timeAgo}</span>;
 }
 
 export async function prerender(data) {

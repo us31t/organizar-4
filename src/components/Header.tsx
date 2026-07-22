@@ -58,26 +58,30 @@ export function Header() {
 			alert('Fehler beim Importieren der Datei.');
 		}
 	};
+	
 
 	return (
 		<header>
 			<nav>
 				<a href="/" class={url == '/' && 'active'}>
-					Home
+					About
 				</a>
-				<a href="/todos" class={url == '/todos' && 'active'}>
-					Todos
+				<a href="/lists" class={url == '/lists' && 'active'}>
+					Lists
 				</a>
-				<a href="/404" class={url == '/404' && 'active'}>
-					404
+				<a href="/support" class={url == '/support' && 'active'}>
+					Support
+				</a>
+				<a href="/docs" class={url == '/docs' && 'active'}>
+					Documentation
 				</a>
 
 				<a onClick={handleExport} title="Als Markdown exportieren" aria-label="Export Markdown">
-					Export
+					Export to Markdown
 				</a>
 
 				<a onClick={handleImport} title="Markdown importieren" aria-label="Import Markdown">
-					Import
+					Import from Markdown
 				</a>
 
 				<button onClick={toggleTheme} class="theme-toggle" aria-label="Toggle dark mode">

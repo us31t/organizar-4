@@ -1,13 +1,13 @@
-import { taskDb, TodoListGroup, Todo } from "./taskDb";
+import { taskDb, TaskList, Task } from "./taskDb";
 
 /**
  * Exportiert alle Aufgabenlisten aus der Datenbank in einen Markdown-String.
  */
 export async function exportToMarkdown(): Promise<string> {
-	const groups = await taskDb.loadGroups();
+	const lists = await taskDb.loadLists();
 	let markdown = "# Meine Aufgaben\n\n";
 
-	for (const group of groups) {
+	for (const group of lists) {
 		markdown += `## ${group.name}\n\n`;
 		
 		if (group.items.length === 0) {
@@ -17,7 +17,8 @@ export async function exportToMarkdown(): Promise<string> {
 
 		for (const item of group.items) {
 			const dateStr = item.dueDate ? ` (Due: ${new Date(item.dueDate).toISOString().split('T')[0]})` : "";
-			markdown += `- [ ] ${item.text}${dateStr}\n`;
+			const statusStr = item.done ? "[x]" : "[ ]";
+			markdown += `- ${statusStr} ${item.text}${dateStr}\n`;
 		}
 		markdown += "\n";
 	}
@@ -31,9 +32,9 @@ export async function exportToMarkdown(): Promise<string> {
  */
 export async function importFromMarkdown(markdown: string): Promise<void> {
 	const lines = markdown.split("\n");
-	const groups: TodoListGroup[] = [];
+	const groups: TaskList[] = [];
 	
-	let currentGroup: TodoListGroup | null = null;
+	let currentGroup: TaskList | null = null;
 	let listCounter = Date.now();  
 	let itemCounter = Date.now() + 1000;
 
@@ -52,13 +53,15 @@ export async function importFromMarkdown(markdown: string): Promise<void> {
 			continue;
 		}
 
-		// 2. Suche nach Aufgaben innerhalb einer Liste (- [ ] Text)
-		if (currentGroup && (trimmed.startsWith("- [ ]") || trimmed.startsWith("- [x]"))) {
+		// 2. Suche nach Aufgaben innerhalb einer Liste (- [ ] Text oder - [x] Text)
+		if (currentGroup && (trimmed.startsWith("- [ ]") || trimmed.toLowerCase().startsWith("- [x]"))) {
+			// Prüfe, ob die Aufgabe als erledigt markiert ist
+			const isDone = trimmed.toLowerCase().startsWith("- [x]");
+			
 			// Entferne das Markdown-Präfix
 			let cleanText = trimmed.replace(/^-\s*\[[ xX]\]\s*/, "").trim();
 			let dueDate: Date = new Date();
 
- 
 			const dateRegex = /\(Due:\s*(\d{4}-\d{2}-\d{2})\)$/;
 			const match = cleanText.match(dateRegex);
 
@@ -70,10 +73,11 @@ export async function importFromMarkdown(markdown: string): Promise<void> {
 				dueDate = new Date(); 
 			}
 
-			const todo: Todo = {
+			const todo: Task = {
 				id: itemCounter++,
 				text: cleanText,
-				dueDate: dueDate
+				dueDate: dueDate,
+				done: isDone
 			};
 
 			currentGroup.items.push(todo);

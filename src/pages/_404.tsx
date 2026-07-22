@@ -3,6 +3,7 @@ export function NotFound() {
 		<section>
 			<h1>404: Not Found</h1>
 			<p>It's gone :(</p>
+			<strong><a href="/">Go back home</a></strong>
 		</section>
 	);
 }

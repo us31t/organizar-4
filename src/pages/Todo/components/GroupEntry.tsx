@@ -1,24 +1,24 @@
-import { taskDb, type TodoListGroup } from "../taskDb";
+import { taskDb, type TaskList } from "../taskDb";
 import "../style.css";
 import { Dispatch, StateUpdater } from "preact/hooks";
 import ListEntry from "./ListEntry";
 
 type Props = {
 	groupIndex: number;
-	group: TodoListGroup;
+	group: TaskList;
 	draft: string;
 	onDraftChange: (e: Event) => void;
 	onAddTodo: (e: Event) => void;
-	setGroups: Dispatch<StateUpdater<TodoListGroup[]>>;
+	setGroups: Dispatch<StateUpdater<TaskList[]>>;
 };
 
-export default function GroupEntry({ groupIndex, group, draft, onDraftChange, onAddTodo, setGroups }: Props) {
+export default function GroupEntry({ groupIndex: listIndex, group: taskList, draft, onDraftChange, onAddTodo, setGroups }: Props) {
 
-	const handleDeleteOfGroup = async (groupId: number) => {
+	const handleDeleteOfGroup = async (listId: number) => {
 		try {
-			await taskDb.deleteGroup(groupId);
+			await taskDb.deleteList(listId);
 			setGroups((prevGroups) => 
-				prevGroups.filter((group) => group.id !== groupId)
+				prevGroups.filter((group) => group.id !== listId)
 			);
 		} catch (error) {
 			console.error("Fehler beim Löschen des Eintrags:", error);
@@ -27,23 +27,23 @@ export default function GroupEntry({ groupIndex, group, draft, onDraftChange, on
 
 	return (
 		<div class="tasks">
-			<span>#{groupIndex + 1}</span>
+			<span>#{listIndex + 1}</span>
 			<h3>
-				{group.name}
-					<span onClick={() => handleDeleteOfGroup(group.id)} class="delete-group">🗑</span>
+				{taskList.name}
+					<span onClick={() => handleDeleteOfGroup(taskList.id)} class="delete-group">🗑</span>
 			</h3>
 
-			{group.items.length === 0 ? (
+			{taskList.items.length === 0 ? (
 				<p>(empty)</p>
 			) : (
 				<ul>
-					{group.items.map((todo, index) => (
+					{taskList.items.map((task, index) => (
 						<ListEntry 
-							key={todo.id}
-							todo={todo}
+							key={task.id}
+							task={task}
 							index={index}
-							group={group}
-							groupIndex={groupIndex}
+							taskList={taskList}
+							taskListIndex={listIndex}
 							setGroups={setGroups}
 						/>
 					))}

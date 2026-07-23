@@ -26,8 +26,24 @@
 				display: inline-block;
 			}
 
-			.task :nth-child(3) {
+			.task :nth-child(2) {
 				margin-left: auto;
+			}
+
+			.group-info {
+				.task-list-menu {
+					visibility: hidden;
+
+					span {
+						margin: 0 0 0.0.5rem;
+					}
+				}
+			
+				&:hover {
+					.task-list-menu {
+						visibility: visible;
+					}
+				}
 			}
 
 			.task {
@@ -56,27 +72,33 @@
 					}
 
 					.task-details {
-							padding: 0.3rem;
-							
-							visibility: hidden;
+						padding: 0.3rem;
+						
+						visibility: hidden;
 
-							.overdue {
-								background: rgba(255, 63, 63, 0.8);
-								color: rgb(var(--color-white));
-								padding: 0.3rem 0.6rem;
-								margin: 0.3rem;
-								border-radius: 1.3rem;
-							}
+						.overdue {
+							background: rgba(255, 63, 63, 0.8);
+							color: rgb(var(--color-white));
+							padding: 0.3rem 0.6rem;
+							margin: 0.3rem;
+							border-radius: 1.3rem;
+						}
+					}
 
+					.task-list-details {
 
 					}
+			}
+
+			.entry-menu {
+				cursor: pointer;
 			}
 
 			.delete-entry, .delete-group {
 				margin: 0 0 0 1rem;
 				cursor: pointer;
 				padding: 0 0.3rem;
-				color: red;
+				color: rgb(var(--color-red));
 			}
 
 			.add-list-entry-form {

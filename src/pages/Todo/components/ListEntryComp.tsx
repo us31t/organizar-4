@@ -10,7 +10,7 @@ type ListEntryProps = {
 	setGroups: Dispatch<StateUpdater<TaskList[]>>;
 };
 
-export default function ListEntry({ task, index, taskList, taskListIndex, setGroups }: ListEntryProps) {
+export default function ListEntryComp({ task, index, taskList, taskListIndex, setGroups }: ListEntryProps) {
 
 	const [editMode, setEditMode] = useState(false);
 	const [editText, setEditText] = useState(task.text);
@@ -27,14 +27,13 @@ export default function ListEntry({ task, index, taskList, taskListIndex, setGro
 	const updateDoneFor = async (taskId: number) => {
 		try {
 			await taskDb.updateDoneFor(taskId);
-			// Tipp: Hier solltest du idealerweise auch setGroups aktualisieren, damit die UI sofort reagiert!
+			// TODO update as well with setGroups?
 		} catch (error) {
 			console.error("Could not update entry:", error);
 		}
 	}
 
 	const triggerEditMode = () => {
-		// Setzt den Text zurück auf den Originalwert, falls der Nutzer "Cancel" klickt
 		setEditText(task.text);
 		setEditMode(prev => !prev);
 	}
@@ -42,8 +41,7 @@ export default function ListEntry({ task, index, taskList, taskListIndex, setGro
 	const handleUpdateTask = async (listId: number, taskId: number) => {
 		try {
 			await taskDb.updateTask(listId, taskId, { text: editText });
-			
-			// 3. WICHTIG: Preact-State aktualisieren, damit die Änderung sofort im UI sichtbar ist
+
 			setGroups(prev => prev.map(g => 
 				g.id === listId 
 					? { ...g, items: g.items.map(i => i.id === taskId ? { ...i, text: editText } : i) } 
@@ -84,8 +82,8 @@ export default function ListEntry({ task, index, taskList, taskListIndex, setGro
 				<span class="task-details">
 					{!editMode ? (
 						<div>
-							<span onClick={() => handleDeleteOfEntry(taskList.id, task.id)} class="delete-entry">🗑</span>
-							<span onClick={triggerEditMode} class="edit-entry">🖊</span>
+							<span onClick={() => handleDeleteOfEntry(taskList.id, task.id)} class="entry-menu delete-entry">🗑</span>
+							<span onClick={triggerEditMode} class="entry-menu">🖊</span>
 						</div>
 					) : (
 						<div>

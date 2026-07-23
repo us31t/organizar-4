@@ -1,8 +1,8 @@
 import "./style.css";
 import { useEffect, useState } from "preact/hooks";
 import { taskDb, type Task, type TaskList } from "./taskDb";
-import ListEntry from "./components/ListEntry";
-import GroupEntry from "./components/GroupEntry";
+import ListEntryComp from "./components/ListEntryComp";
+import TaskListComp from "./components/TaskListComp";
 
 export default function TodoList() {
 	const [taskLists, setTaskLists] = useState<TaskList[]>([]);
@@ -82,10 +82,10 @@ export default function TodoList() {
 
 			<div class="lists">
 				{taskLists.map((group, index) => (
-					<GroupEntry
+					<TaskListComp
 						groupIndex = {index}
 						key={group.id}
-						group={group}
+						taskList={group}
 						draft={todoDrafts[group.id] ?? ""}
 						onDraftChange={(e) => handleInputTodoDraft(group.id, e)}
 						onAddTodo={(e) => handleAddTodoToGroup(group.id, e)}

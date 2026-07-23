@@ -1,4 +1,4 @@
-import ListEntry from "./components/ListEntry";
+import ListEntryComp from "./components/ListEntryComp";
  
 
 export interface Task {
@@ -255,5 +255,35 @@ export const taskDb = {
 				})
 		);
 	},
+
+	async updateListName(listId: number, newName: string): Promise<void> {
+		return runTx<void>(
+			TABLE_LISTS,
+			"readwrite",
+			(store) =>
+				new Promise((resolve, reject) => {
+					const getReq = store.get(Number(listId));
+
+					getReq.onsuccess = () => {
+						const list = getReq.result as TaskList | undefined;
+						
+						if (!list) {
+							reject(new Error(`Liste mit ID ${listId} wurde nicht gefunden.`));
+							return;
+						}
+
+						// Update only the name field
+						list.name = newName;
+
+						const putReq = store.put(list);
+						putReq.onsuccess = () => resolve();
+						putReq.onerror = () => reject(putReq.error);
+					};
+
+					getReq.onerror = () => reject(getReq.error);
+				})
+		);
+	},
+
 
 };

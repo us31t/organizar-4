@@ -1,4 +1,5 @@
 import preactLogo from '../../assets/preact.svg';
+import { InstallPrompt } from '../../components/InstallPrompt';
 import './style.css';
 
 export function Home() {

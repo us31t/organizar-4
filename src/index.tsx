@@ -10,6 +10,9 @@ import { ThemeProvider } from './components/ThemeToggle.js';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import 'dayjs/locale/de';
+import 'virtual:pwa-register';
+import { InstallPrompt } from './components/InstallPrompt.js';
+import { registerSW } from 'virtual:pwa-register';
 
 export function App() {
 	return (
@@ -25,13 +28,32 @@ export function App() {
 					</Router>
 				</main>
 			</LocationProvider>
+			<section>Install
+				<InstallPrompt />
+			</section>
 		</ThemeProvider>
 	);
 }
 
+
+
+ 
 if (typeof window !== 'undefined') {
-	hydrate(<App />, document.getElementById('app'));
+    // 1. Hydrate your Preact app
+    hydrate(<App />, document.getElementById('app'));
+
+    // 2. Register the Service Worker strictly on the client side
+    registerSW({
+        immediate: true,
+        onNeedRefresh() {
+            console.log('New content available, please refresh.');
+        },
+        onOfflineReady() {
+            console.log('App ready to work offline.');
+        },
+    });
 }
+
 
  
 

@@ -28,19 +28,15 @@ export default function TaskListComp({ groupIndex: listIndex, taskList, draft, o
 		}
 	}
 
-	const handleUpdateTaskList = async (listId:number ) => {
-
+	const handleUpdateTaskList = async (listId: number) => {
 		try {
 			await taskDb.updateListName(listId, editText);
-
 			setGroups(prev => prev.map(group => 
 				group.id === listId 
 					? { ...group, name: editText } 
 					: group
 			));
-
 			setEditMode(false);
-
 		} catch (error) {
 			console.error("Could not update list name:", error);
 		}
@@ -51,15 +47,64 @@ export default function TaskListComp({ groupIndex: listIndex, taskList, draft, o
 		setEditMode(prev => !prev);
 	}
 
+	// 1. Mandatory HTML5 drop configurations
+	const handleDragOver = (e: DragEvent) => {
+		e.preventDefault();
+		if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+	};
+
+	// 2. Swaps state values immediately across lists or indices
+	const handleDragEnterItem = (targetIndex: number) => {
+		const rawData = window.sessionStorage.getItem("dragged_item_meta");
+		if (!rawData) return;
+
+		const { sourceListIndex, sourceItemIndex } = JSON.parse(rawData);
+
+		setGroups((prevGroups) => {
+			const nextGroups = prevGroups.map(g => ({ ...g, items: [...g.items] }));
+			
+			const sourceList = nextGroups[sourceListIndex];
+			const targetList = nextGroups[listIndex];
+			
+			if (!sourceList || !targetList) return prevGroups;
+
+			// Extract item from original array index
+			const [movedItem] = sourceList.items.splice(sourceItemIndex, 1);
+			if (!movedItem) return prevGroups;
+
+			// Inject item into targeted index position
+			targetList.items.splice(targetIndex, 0, movedItem);
+
+			// Synchronize temporary storage tracking keys
+			window.sessionStorage.setItem(
+				"dragged_item_meta", 
+				JSON.stringify({ sourceListIndex: listIndex, sourceItemIndex: targetIndex })
+			);
+
+			return nextGroups;
+		});
+	};
+
+	// 3. Final single persistence pass targeting IndexedDB
+	const handleDragEnd = async () => {
+		window.sessionStorage.removeItem("dragged_item_meta");
+		
+		try {
+			// Persist the changes directly to your database
+			await taskDb.upsertList(taskList);
+		} catch (error) {
+			console.error("IndexedDB sync operation failure:", error);
+		}
+	};
+
 	return (
-		<div class="tasks">
+		<div class="tasks" onDragOver={handleDragOver}>
 			<div class="group-info">
 				<span>#{listIndex + 1}</span>
 				<h3>
 					{!editMode ? (
 						<span>
 							<span>{taskList.name}</span>
-							
 						</span>
 					) : (
 						<input 
@@ -85,9 +130,8 @@ export default function TaskListComp({ groupIndex: listIndex, taskList, draft, o
 				</span>
 			</div>
 
-
 			{taskList.items.length === 0 ? (
-				<p>(empty)</p>
+				<p class="empty-placeholder" onDragEnter={() => handleDragEnterItem(0)}>(empty)</p>
 			) : (
 				<ul>
 					{taskList.items.map((task, index) => (
@@ -98,6 +142,9 @@ export default function TaskListComp({ groupIndex: listIndex, taskList, draft, o
 							taskList={taskList}
 							taskListIndex={listIndex}
 							setGroups={setGroups}
+							onDragOver={handleDragOver}
+							onDragEnter={() => handleDragEnterItem(index)}
+							onDragEnd={handleDragEnd}
 						/>
 					))}
 				</ul>

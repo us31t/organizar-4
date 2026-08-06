@@ -1,6 +1,7 @@
 import { useState } from "preact/hooks";
 import { taskDb, Task, type TaskList } from "../taskDb";
 import { Dispatch, StateUpdater } from "preact/hooks";
+import dayjs from "dayjs";
 
 type ListEntryProps = {
 	task: Task;
@@ -8,12 +9,35 @@ type ListEntryProps = {
 	taskList: TaskList;
 	taskListIndex: number;
 	setGroups: Dispatch<StateUpdater<TaskList[]>>;
+	onDragOver: (e: DragEvent) => void;
+	onDragEnter: () => void;
+	onDragEnd: () => void;
 };
 
-export default function ListEntryComp({ task, index, taskList, taskListIndex, setGroups }: ListEntryProps) {
+export default function ListEntryComp({ task, index, taskList, taskListIndex, setGroups, onDragOver, 
+	onDragEnter, 
+	onDragEnd }: ListEntryProps) {
 
 	const [editMode, setEditMode] = useState(false);
 	const [editText, setEditText] = useState(task.text);
+	const [isDragging, setIsDragging] = useState(false);
+
+	const handleDragStart = (e: DragEvent) => {
+		e.stopPropagation();
+		setIsDragging(true);
+
+		const metadata = { sourceListIndex: taskListIndex, sourceItemIndex: index };
+		window.sessionStorage.setItem("dragged_item_meta", JSON.stringify(metadata));
+
+		if (e.dataTransfer) {
+			e.dataTransfer.effectAllowed = "move";
+		}
+	};
+
+	const handleDragEndInternal = () => {
+		setIsDragging(false);
+		onDragEnd();
+	};
 
 	const handleDeleteOfEntry = async (groupId: number, todoId: number) => {
 		try {
@@ -33,6 +57,7 @@ export default function ListEntryComp({ task, index, taskList, taskListIndex, se
 		}
 	}
 
+ 
 	const triggerEditMode = () => {
 		setEditText(task.text);
 		setEditMode(prev => !prev);
@@ -55,7 +80,15 @@ export default function ListEntryComp({ task, index, taskList, taskListIndex, se
 	}
 
 	return (
-		<li key={task.id}>
+		<li draggable={true} 
+			key={task.id}
+			
+			
+			onDragStart={handleDragStart}
+			onDragOver={onDragOver}
+			onDragEnter={onDragEnter}
+			onDragEnd={handleDragEndInternal}
+			>
 			<section class="task">
 
 				{!editMode ? (
@@ -68,7 +101,8 @@ export default function ListEntryComp({ task, index, taskList, taskListIndex, se
 						/>
 						<label htmlFor={`task-${task.id}`}>
 							<span class="number">#{taskListIndex + 1}.{index + 1}</span>
-							{task.text}
+							<strong>{task.text}</strong>
+							<span class="meta">{dayjs(task.dueDate).format("DD-MM-YYYY")} - due {dayjs(task.dueDate).fromNow()}</span>
 						</label>
 					</div>
 				) : (

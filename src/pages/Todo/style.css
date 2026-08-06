@@ -71,6 +71,13 @@
 						}
 					}
 
+					.meta {
+						font-size: 0.7em;
+						margin: 0 0 0 1rem;
+						position: relative;
+						top: -0.1em;
+					}
+
 					.task-details {
 						padding: 0.3rem;
 						

@@ -1,53 +1,62 @@
 import ListEntryComp from "./components/ListEntryComp";
- 
 
 export interface Task {
-	id: number;
+	id: string;
+	listId: string; // Verknüpfung zur Liste
 	text: string;
 	dueDate: Date | null;
-	done: boolean | false;
+	done: boolean;
 }
 
 export interface TaskList {
-	id: number;
+	id: string;
 	name: string;
-	items: Task[];
+	items: Task[]; 
 }
 
-const DB_NAME = "my-tasks";
-const DB_VERSION = 2;
-const TABLE_LISTS = "task_lists";
+const DB_NAME = "organizar";
+const DB_VERSION = 4;  
+const TABLE_LISTS = "lists";
+const TABLE_TASKS = "tasks";  
 
 function openDb(): Promise<IDBDatabase> {
 	return new Promise((resolve, reject) => {
 		const req = indexedDB.open(DB_NAME, DB_VERSION);
 
-		req.onupgradeneeded = () => {
+		req.onupgradeneeded = (event) => {
 			const db = req.result;
+			const tx = req.transaction!; // Die offizielle Upgrade-Transaktion nutzen
 
+			// 1. Listen-Tabelle anlegen, falls komplett neu
 			if (!db.objectStoreNames.contains(TABLE_LISTS)) {
 				db.createObjectStore(TABLE_LISTS, { keyPath: "id" });
 			}
+
+			// 2. Neue Task-Tabelle und Index anlegen
+			let taskStore: IDBObjectStore;
+			if (!db.objectStoreNames.contains(TABLE_TASKS)) {
+				taskStore = db.createObjectStore(TABLE_TASKS, { keyPath: "id" });
+				taskStore.createIndex("listId", "listId", { unique: false });
+			} else {
+				taskStore = tx.objectStore(TABLE_TASKS);
+			}
+ 
 		};
 
 		req.onsuccess = () => resolve(req.result);
 		req.onerror = () => reject(req.error);
 	});
 }
-
-function runTx<T>(
-	storeName: string,
+function runMultiTx<T>(
+	storeNames: string[],
 	mode: IDBTransactionMode,
-	fn: (store: IDBObjectStore) => Promise<T>
+	fn: (tx: IDBTransaction) => Promise<T>
 ): Promise<T> {
 	return new Promise(async (resolve, reject) => {
-		const db = await openDb();
-
-		const tx = db.transaction(storeName, mode);
-		const store = tx.objectStore(storeName);
-
 		try {
-			const result = await fn(store);
+			const db = await openDb();
+			const tx = db.transaction(storeNames, mode);
+			const result = await fn(tx);
 
 			tx.oncomplete = () => {
 				db.close();
@@ -62,228 +71,134 @@ function runTx<T>(
 				reject(tx.error);
 			};
 		} catch (e) {
-			db.close();
 			reject(e);
 		}
 	});
 }
 
 export const taskDb = {
+	// Lädt alle Listen und befüllt sie mit den dazugehörigen Tasks
 	async loadLists(): Promise<TaskList[]> {
-		return runTx<TaskList[]>(
-			TABLE_LISTS,
+		return runMultiTx<TaskList[]>(
+			[TABLE_LISTS, TABLE_TASKS],
 			"readonly",
-			(store) =>
+			(tx) =>
 				new Promise((resolve, reject) => {
-					const req = store.getAll();
+					const listStore = tx.objectStore(TABLE_LISTS);
+					const taskStore = tx.objectStore(TABLE_TASKS);
+					
+					const listReq = listStore.getAll();
 
-					req.onsuccess = () => resolve(req.result as TaskList[]);
-					req.onerror = () => reject(req.error);
-				})
-		);
-	},
-
-	async upsertList(list: TaskList): Promise<void> {
-		return runTx<void>(
-			TABLE_LISTS,
-			"readwrite",
-			(store) =>
-				new Promise((resolve, reject) => {
-					const req = store.put(list);
-
-					req.onsuccess = () => resolve();
-					req.onerror = () => reject(req.error);
-				})
-		);
-	},
-
-	async deleteList(listId: number): Promise<void> {
-		return runTx<void>(
-			TABLE_LISTS,
-			"readwrite",
-			(store) =>
-				new Promise((resolve, reject) => {
-					const req = store.delete(listId);
-					req.onsuccess = () => resolve();
-					req.onerror = () => reject(req.error);
-				})
-		);
-	},
-
-	async updateDoneFor(entryId: number): Promise<void> {
-		return runTx<void>(
-			TABLE_LISTS,
-			"readwrite",
-			(store) =>
-				new Promise((resolve, reject) => {
-					const getReq = store.getAll();
-
-					getReq.onsuccess = () => {
-						const lists = getReq.result as TaskList[];
-						let targetList: TaskList | undefined;
-						let targetEntry: Task | undefined;
-
-						for (const list of lists) {
-							const entry = list.items.find((item) => item.id === entryId);
-							if (entry) {
-								targetList = list;
-								targetEntry = entry;
-								break;
-							}
-						}
-
-						if (!targetList || !targetEntry) {
-							reject(new Error(`Eintrag mit ID ${entryId} wurde nicht gefunden.`));
-							return;
-						}
-
-						targetEntry.done = !targetEntry.done;
-
-						const putReq = store.put(targetList);
-						putReq.onsuccess = () => resolve();
-						putReq.onerror = () => reject(putReq.error);
-					};
-
-					getReq.onerror = () => reject(getReq.error);
-				})
-		);
-	},
-
-	async deleteListEntry(listId: number, entryId: number): Promise<void> {
-		return runTx<void>(
-			TABLE_LISTS,
-			"readwrite",
-			(store) =>
-				new Promise((resolve, reject) => {
-					const getReq = store.get(listId);
-
-					getReq.onsuccess = () => {
-						const list = getReq.result as TaskList | undefined;
+					listReq.onsuccess = () => {
+						const lists = listReq.result as TaskList[];
 						
-						if (!list) {
-							reject(new Error(`Liste mit ID ${listId} nicht gefunden.`));
-							return;
+						// Wenn keine Listen da sind, direkt abbrechen
+						if (lists.length === 0) {
+							return resolve([]);
 						}
 
-						list.items = list.items.filter((item) => item.id !== entryId);
-
-						const putReq = store.put(list);
-						putReq.onsuccess = () => resolve();
-						putReq.onerror = () => reject(putReq.error);
-					};
-
-					getReq.onerror = () => reject(getReq.error);
-				})
-		);
-	},
-
-	async toggleEntryDone(listId: number, entryId: number, done: boolean): Promise<void> {
-		return runTx<void>(
-			TABLE_LISTS,
-			"readwrite",
-			(store) =>
-				new Promise((resolve, reject) => {
-					const getReq = store.get(listId);
-
-					getReq.onsuccess = () => {
-						const list = getReq.result as TaskList | undefined;
+						const taskReq = taskStore.getAll();
 						
-						if (!list) {
-							reject(new Error(`Liste mit ID ${listId} nicht gefunden.`));
-							return;
-						}
-
-						const entry = list.items.find((item) => item.id === entryId);
-						if (!entry) {
-							reject(new Error(`Eintrag mit ID ${entryId} nicht gefunden.`));
-							return;
-						}
-
-						entry.done = done;
-
-						const putReq = store.put(list);
-						putReq.onsuccess = () => resolve();
-						putReq.onerror = () => reject(putReq.error);
-					};
-
-					getReq.onerror = () => reject(getReq.error);
-				})
-		);
-	},
-
-	async updateTask(listId: number, taskId: number, updatedFields: Partial<Omit<Task, "id">>): Promise<void> {
-		return runTx<void>(
-			TABLE_LISTS,
-			"readwrite",
-			(store) =>
-				new Promise((resolve, reject) => {
-					// Wichtig: Sicherstellen, dass die ID ein echtes Number-Objekt ist
-					const getReq = store.get(Number(listId));
-
-					getReq.onsuccess = () => {
-						const list = getReq.result as TaskList | undefined;
-						
-						if (!list) {
-							reject(new Error(`Liste mit ID ${listId} wurde in IndexedDB nicht gefunden.`));
-							return;
-						}
-
-						// Index der Aufgabe finden
-						const taskIndex = list.items.findIndex((item) => item.id === Number(taskId));
-						if (taskIndex === -1) {
-							reject(new Error(`Aufgabe mit ID ${taskId} nicht in der Liste ${listId} gefunden.`));
-							return;
-						}
-
-						// Datums-Korrektur: Falls ein String für das Datum übergeben wurde
-						if (updatedFields.dueDate && !(updatedFields.dueDate instanceof Date)) {
-							updatedFields.dueDate = new Date(updatedFields.dueDate);
-						}
-
-						// Erstellt ein komplett neues Objekt für saubere Reaktivität
-						list.items[taskIndex] = {
-							...list.items[taskIndex],
-							...updatedFields
+						taskReq.onsuccess = () => {
+							const allTasks = taskReq.result as Task[];
+							
+							// Tasks den jeweiligen Listen anhand der listId zuordnen
+							const listsWithTasks = lists.map(list => ({
+								...list,
+								items: allTasks.filter(task => task.listId === list.id)
+							}));
+							
+							resolve(listsWithTasks);
 						};
-
-						const putReq = store.put(list);
-						putReq.onsuccess = () => resolve();
-						putReq.onerror = () => reject(putReq.error);
+						taskReq.onerror = () => reject(taskReq.error);
 					};
-
-					getReq.onerror = () => reject(getReq.error);
+					listReq.onerror = () => reject(listReq.error);
 				})
 		);
 	},
 
-	async updateListName(listId: number, newName: string): Promise<void> {
-		return runTx<void>(
-			TABLE_LISTS,
+	// Speichert die Liste und alle enthaltenen Aufgaben separat ab
+	async upsertList(list: TaskList): Promise<void> {
+		return runMultiTx<void>(
+			[TABLE_LISTS, TABLE_TASKS],
 			"readwrite",
-			(store) =>
+			(tx) =>
 				new Promise((resolve, reject) => {
-					const getReq = store.get(Number(listId));
+					const listStore = tx.objectStore(TABLE_LISTS);
+					const taskStore = tx.objectStore(TABLE_TASKS);
 
-					getReq.onsuccess = () => {
-						const list = getReq.result as TaskList | undefined;
-						
-						if (!list) {
-							reject(new Error(`Liste mit ID ${listId} wurde nicht gefunden.`));
-							return;
-						}
+					// 1. Liste ohne die items-Property speichern
+					const { items, ...listData } = list;
+					const listReq = listStore.put(listData);
 
-						// Update only the name field
-						list.name = newName;
+					listReq.onsuccess = () => {
+						// 2. Bestehende Tasks für diese Liste löschen, um Reste zu vermeiden
+						const index = taskStore.index("listId");
+						const request = index.openCursor(IDBKeyRange.only(list.id));
 
-						const putReq = store.put(list);
-						putReq.onsuccess = () => resolve();
-						putReq.onerror = () => reject(putReq.error);
+						request.onsuccess = (event) => {
+							const cursor = (event.target as IDBRequest<IDBCursorWithValue | null>).result;
+							if (cursor) {
+								cursor.delete();
+								cursor.continue();
+							} else {
+								// 3. Neue/Aktualisierte Tasks speichern
+								if (!items || items.length === 0) {
+									return resolve();
+								}
+
+								let completedSaved = 0;
+								items.forEach(task => {
+									// Sicherstellen, dass die listId gesetzt ist
+									task.listId = list.id; 
+									const taskReq = taskStore.put(task);
+									
+									taskReq.onsuccess = () => {
+										completedSaved++;
+										if (completedSaved === items.length) {
+											resolve();
+										}
+									};
+									taskReq.onerror = () => reject(taskReq.error);
+								});
+							}
+						};
+						request.onerror = () => reject(request.error);
 					};
-
-					getReq.onerror = () => reject(getReq.error);
+					listReq.onerror = () => reject(listReq.error);
 				})
 		);
 	},
 
+	// Löscht eine Liste und alle damit verknüpften Aufgaben
+	async deleteList(listId: number): Promise<void> {
+		return runMultiTx<void>(
+			[TABLE_LISTS, TABLE_TASKS],
+			"readwrite",
+			(tx) =>
+				new Promise((resolve, reject) => {
+					const listStore = tx.objectStore(TABLE_LISTS);
+					const taskStore = tx.objectStore(TABLE_TASKS);
 
+					const deleteListReq = listStore.delete(listId);
+
+					deleteListReq.onsuccess = () => {
+						const index = taskStore.index("listId");
+						const cursorReq = index.openCursor(IDBKeyRange.only(listId));
+
+						cursorReq.onsuccess = (event) => {
+							const cursor = (event.target as IDBRequest<IDBCursorWithValue | null>).result;
+							if (cursor) {
+								cursor.delete();
+								cursor.continue();
+							} else {
+								resolve();
+							}
+						};
+						cursorReq.onerror = () => reject(cursorReq.error);
+					};
+					deleteListReq.onerror = () => reject(deleteListReq.error);
+				})
+		);
+	}
 };

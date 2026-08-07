@@ -63,25 +63,28 @@ export function Header() {
 	return (
 		<header>
 			<nav>
-				<a href="/" class={url == '/' && 'active'}>
+				{/*
+					<a href="/" class={url == '/' && 'active'}>
 					About
 				</a>
+				*/}
 				<a href="/lists" class={url == '/lists' && 'active'}>
 					Lists
 				</a>
+				{/*
 				<a href="/support" class={url == '/support' && 'active'}>
 					Support
 				</a>
 				<a href="/docs" class={url == '/docs' && 'active'}>
 					Documentation
 				</a>
-
+				*/}
 				<a onClick={handleExport} title="Als Markdown exportieren" aria-label="Export Markdown">
-					Export to Markdown
+					Export to MD
 				</a>
 
 				<a onClick={handleImport} title="Markdown importieren" aria-label="Import Markdown">
-					Import from Markdown
+					Import from MD
 				</a>
 
 				<button onClick={toggleTheme} class="theme-toggle" aria-label="Toggle dark mode">

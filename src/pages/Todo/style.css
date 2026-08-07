@@ -8,9 +8,7 @@
 		}
 	}
 
-	input[type="checkbox"]:checked + label {
-		text-decoration: line-through;
-	}
+
 
 	.lists {
 		display: flex;
@@ -52,17 +50,38 @@
 					gap: 0.5rem;
 					background: var(--main-color-80);
 					margin: 1rem;
-					
-					.number {
-						font-size: 0.7em;
-						position: relative;
-						top: -0.1em;
-						margin: 0 0.5rem 0 0;
+					padding: 0.6rem;
+
+					.wrapper {
+						display: flex;
+						flex-wrap: nowrap;
+
+
+						.info {
+							.number {
+								font-size: 0.7em;
+								position: relative;
+								top: 1.3em;
+								margin: 0 0.5rem 0 0;
+							}
+
+							input[type="checkbox"] {
+								position: relative;
+								top: 1.1em;
+								margin: 0 0.5rem 0 0.5rem;
+							}
+						}
 					}
-					
+ 
+					.wrapper:has(input[type="checkbox"]:checked) .task-meta label {
+						text-decoration: line-through;
+					}
 
 					label {
-							font-size: 1.5rem;
+						font-size: 1.5rem;
+						font-weight: bold;
+						display: block;
+						text-align: left;
 					}
 
 					&:hover {
@@ -71,11 +90,15 @@
 						}
 					}
 
+					.task-meta {
+						display: inline-block;
+						margin: 0 0 0 0.3em;
+					}
+
 					.meta {
 						font-size: 0.7em;
-						margin: 0 0 0 1rem;
-						position: relative;
-						top: -0.1em;
+						margin: 0.3em 0 0 0;
+						text-align: left;
 					}
 
 					.task-details {

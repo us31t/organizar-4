@@ -2,6 +2,7 @@ import { taskDb, TaskList, Task } from "./taskDb";
 
 /**
  * Exportiert alle Aufgabenlisten aus der Datenbank in einen Markdown-String.
+ * (Bleibt unverändert, da loadLists() die Tasks automatisch zusammenführt)
  */
 export async function exportToMarkdown(): Promise<string> {
 	const lists = await taskDb.loadLists();
@@ -28,7 +29,7 @@ export async function exportToMarkdown(): Promise<string> {
 
 /**
  * Importiert Daten aus einem Markdown-String und speichert sie in der Datenbank.
- * Existierende Listen mit gleichem ID-Hash werden überschrieben.
+ * Übergibt die Listen inkl. Items an die DB, welche die Trennung übernimmt.
  */
 export async function importFromMarkdown(markdown: string): Promise<void> {
 	const lines = markdown.split("\n");
@@ -36,7 +37,8 @@ export async function importFromMarkdown(markdown: string): Promise<void> {
 	
 	let currentGroup: TaskList | null = null;
 	let listCounter = Date.now();  
-	let itemCounter = Date.now() + 1000;
+	// Multiplikator/Abstand verhindert ID-Kollisionen bei schnellen Imports
+	let itemCounter = Date.now() + 1000; 
 
 	for (const line of lines) {
 		const trimmed = line.trim();
@@ -53,12 +55,11 @@ export async function importFromMarkdown(markdown: string): Promise<void> {
 		}
 
 		if (currentGroup && (trimmed.startsWith("- [ ]") || trimmed.toLowerCase().startsWith("- [x]"))) {
-
 			const isDone = trimmed.toLowerCase().startsWith("- [x]");
 			
 			// Entferne das Markdown-Präfix
 			let cleanText = trimmed.replace(/^-\s*\[[ xX]\]\s*/, "").trim();
-			var dueDate : Date | null = null;
+			let dueDate: Date | null = null;
 
 			const dateRegex = /\(Due:\s*(\d{4}-\d{2}-\d{2})\)$/;
 			const match = cleanText.match(dateRegex);
@@ -68,10 +69,12 @@ export async function importFromMarkdown(markdown: string): Promise<void> {
 				cleanText = cleanText.replace(dateRegex, "").trim();
 			}
 
+			// NEU: listId wird hier direkt gesetzt, um dem Task-Interface zu entsprechen
 			const todo: Task = {
 				id: itemCounter++,
+				listId: currentGroup.id, // Verknüpfung zur aktuellen Liste
 				text: cleanText,
-				dueDate: dueDate ,
+				dueDate: dueDate,
 				done: isDone
 			};
 
@@ -79,6 +82,7 @@ export async function importFromMarkdown(markdown: string): Promise<void> {
 		}
 	}
 
+	// upsertList schreibt nun die Liste in 'lists' und alle 'items' separat in 'tasks'
 	for (const taskList of tasksLists) {
 		await taskDb.upsertList(taskList);
 	}

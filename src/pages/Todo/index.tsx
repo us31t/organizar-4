@@ -3,11 +3,12 @@ import { useEffect, useState } from "preact/hooks";
 import { taskDb, type Task, type TaskList } from "./taskDb";
 import ListEntryComp from "./components/ListEntryComp";
 import TaskListComp from "./components/TaskListComp";
+import { uuidv7 } from "uuidv7";
 
 export default function TodoList() {
 	const [taskLists, setTaskLists] = useState<TaskList[]>([]);
 	const [taskListName, setTaskListName] = useState("");
-	const [todoDrafts, setTodoDrafts] = useState<Record<number, string>>({});
+	const [todoDrafts, setTodoDrafts] = useState<Record<string, string>>({});
 
 	useEffect(() => {
 		taskDb.loadLists().then(setTaskLists).catch(console.error);
@@ -17,7 +18,7 @@ export default function TodoList() {
 		setTaskListName((e.currentTarget as HTMLInputElement).value);
 	};
 
-	const handleInputTodoDraft = (groupId: number, e: Event) => {
+	const handleInputTodoDraft = (groupId: string, e: Event) => {
 		const v = (e.currentTarget as HTMLInputElement).value;
 		setTodoDrafts((prev) => ({ ...prev, [groupId]: v }));
 	};
@@ -29,7 +30,7 @@ export default function TodoList() {
 		if (!trimmed) return;
 
 		const newTaskList: TaskList = {
-			id: Date.now(),
+			id: uuidv7(),
 			name: trimmed,
 			items: [],
 		};
@@ -43,7 +44,7 @@ export default function TodoList() {
 	};
 
 
-	const handleAddTodoToGroup = async (groupId: number, e: Event) => {
+	const handleAddTodoToGroup = async (groupId: string, e: Event) => {
 		e.preventDefault();
 
 		const draft = (todoDrafts[groupId] ?? "").trim();
@@ -52,7 +53,7 @@ export default function TodoList() {
 		const group = taskLists.find((g) => g.id === groupId);
 		if (!group) return;
 
-		const newTask: Task = { id: Date.now(), text: draft, dueDate:new Date("2025-07-05"), done:false};
+		const newTask: Task = { id:  uuidv7(), text: draft, dueDate:null, done:false, listId: group.id};
 
 		const updatedTaskList: TaskList = {
 			...group,

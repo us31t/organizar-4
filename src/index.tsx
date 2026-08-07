@@ -21,7 +21,7 @@ export function App() {
 				<Header />
 				<main>
 					<Router>
-						<Route path="/" component={Home} />
+						<Route path="/" component={Todo} />
 						<Route default component={NotFound} />
 						<Route path="/lists" component={Todo} />
 						<Route path="/support" component={Support} />

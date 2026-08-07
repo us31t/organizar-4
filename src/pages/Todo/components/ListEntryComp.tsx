@@ -82,28 +82,34 @@ export default function ListEntryComp({ task, index, taskList, taskListIndex, se
 	return (
 		<li draggable={true} 
 			key={task.id}
-			
-			
 			onDragStart={handleDragStart}
 			onDragOver={onDragOver}
 			onDragEnter={onDragEnter}
 			onDragEnd={handleDragEndInternal}
-			>
+		>
 			<section class="task">
 
 				{!editMode ? (
-					<div>
-						<input 
-							id={`task-${task.id}`}
-							type="checkbox"  
-							onClick={() => updateDoneFor(task.id)}
-							checked={task.done}
-						/>
-						<label htmlFor={`task-${task.id}`}>
+					<div class="wrapper">
+						<div class="info">
+							<input 
+								id={`task-${task.id}`}
+								type="checkbox"  
+								onClick={() => updateDoneFor(task.id)}
+								checked={task.done}
+							/>
 							<span class="number">#{taskListIndex + 1}.{index + 1}</span>
-							<strong>{task.text}</strong>
-							<span class="meta">{dayjs(task.dueDate).format("DD-MM-YYYY")} - due {dayjs(task.dueDate).fromNow()}</span>
-						</label>
+						</div>
+						<div class="task-meta">
+							<label htmlFor={`task-${task.id}`}>
+								<strong>{task.text}</strong>
+							</label>
+							{dayjs(task.dueDate).isValid() ? (
+							<div class="meta">{dayjs(task.dueDate).format("DD-MM-YYYY")} - due {dayjs(task.dueDate).fromNow()}</div>
+							): (
+								<span></span>
+							)}
+						</div>
 					</div>
 				) : (
 					<input 

@@ -1,59 +1,55 @@
-import { taskDb, type TaskList } from "../taskDb";
+import { Task, taskDb, type TaskList } from "../taskDb";
 import "../style.css";
 import { Dispatch, StateUpdater, useState } from "preact/hooks";
 import ListEntryComp from "./ListEntryComp";
+import { isMemo } from "preact/compat";
+import {isEmpty} from "../../../utils"
 
 type Props = {
 	groupIndex: number;
 	taskList: TaskList;
 	draft: string;
 	onDraftChange: (e: Event) => void;
-	onAddTodo: (e: Event) => void;
+	onAddTodo: (task: Task, event: Event) => void;
 	setGroups: Dispatch<StateUpdater<TaskList[]>>;
 };
 
 export default function TaskListComp({ groupIndex: listIndex, taskList, draft, onDraftChange, onAddTodo, setGroups }: Props) {
 
-	const [editMode, setEditMode] = useState(false);
-	const [editText, setEditText] = useState(taskList.name);
+	const [isEditModeForCurrList, setEditMode] = useState(false);
+	const [currentTaskList, setEditedList] = useState(taskList);
 
-	const handleDeleteOfGroup = async (listId: number) => {
+	const handleDeletionOfList = async (listId: string) => {
 		try {
 			await taskDb.deleteList(listId);
 			setGroups((prevGroups) => 
-				prevGroups.filter((group) => group.id !== listId)
+				prevGroups.filter((currList) => currList.id !== listId)
 			);
 		} catch (error) {
-			console.error("Could not delete entry:", error);
+			console.error("Could not delete list:", error);
 		}
 	}
 
-	const handleUpdateTaskList = async (listId: number) => {
+	const handleUpsertList = async () => {
 		try {
-			await taskDb.updateListName(listId, editText);
-			setGroups(prev => prev.map(group => 
-				group.id === listId 
-					? { ...group, name: editText } 
-					: group
-			));
+			await taskDb.upsertList(currentTaskList);
 			setEditMode(false);
+			console.info("Saved list with name: " + currentTaskList.name)
 		} catch (error) {
 			console.error("Could not update list name:", error);
 		}
 	}
 
 	const triggerEditMode = () => {
-		setEditText(taskList.name);
+		setEditedList(taskList);
 		setEditMode(prev => !prev);
 	}
 
-	// 1. Mandatory HTML5 drop configurations
 	const handleDragOver = (e: DragEvent) => {
 		e.preventDefault();
 		if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
 	};
 
-	// 2. Swaps state values immediately across lists or indices
 	const handleDragEnterItem = (targetIndex: number) => {
 		const rawData = window.sessionStorage.getItem("dragged_item_meta");
 		if (!rawData) return;
@@ -85,7 +81,6 @@ export default function TaskListComp({ groupIndex: listIndex, taskList, draft, o
 		});
 	};
 
-	// 3. Final single persistence pass targeting IndexedDB
 	const handleDragEnd = async () => {
 		window.sessionStorage.removeItem("dragged_item_meta");
 		
@@ -97,12 +92,25 @@ export default function TaskListComp({ groupIndex: listIndex, taskList, draft, o
 		}
 	};
 
+	async function handleListNameChanged(name:string) {
+
+		if(isEmpty(name)) {
+			console.warn("You can not set the list name to a empty value!");
+			// TODO Show error to the user
+			return;
+		}
+
+		taskList.name = name
+
+		setEditedList(taskList)
+	}
+
 	return (
 		<div class="tasks" onDragOver={handleDragOver}>
 			<div class="group-info">
 				<span>#{listIndex + 1}</span>
 				<h3>
-					{!editMode ? (
+					{!isEditModeForCurrList ? (
 						<span>
 							<span>{taskList.name}</span>
 						</span>
@@ -110,21 +118,21 @@ export default function TaskListComp({ groupIndex: listIndex, taskList, draft, o
 						<input 
 							type="text" 
 							value={taskList.name} 
-							onInput={(e) => setEditText((e.target as HTMLInputElement).value)} 
+							onInput={(e) => handleListNameChanged((e.target as HTMLInputElement).value)} 
 						/>
 					)}
 				</h3>
 
 				<span class="task-list-details">
-					{!editMode ? (
+					{!isEditModeForCurrList ? (
 						<span class="task-list-menu">
 							<span onClick={triggerEditMode} class="entry-menu">🖊</span>
-							<span onClick={() => handleDeleteOfGroup(taskList.id)} class="delete-group">🗑</span>
+							<span onClick={() => handleDeletionOfList(taskList.id)} class="delete-group">🗑</span>
 						</span>
 					) : (
 						<div>
 							<button onClick={triggerEditMode}>Cancel</button>
-							<button onClick={() => handleUpdateTaskList(taskList.id)}>Save</button>
+							<button onClick={() => handleUpsertList()}>Save</button>
 						</div>
 					)}
 				</span>
@@ -141,7 +149,7 @@ export default function TaskListComp({ groupIndex: listIndex, taskList, draft, o
 							index={index}
 							taskList={taskList}
 							taskListIndex={listIndex}
-							setGroups={setGroups}
+							setLists={setGroups}
 							onDragOver={handleDragOver}
 							onDragEnter={() => handleDragEnterItem(index)}
 							onDragEnd={handleDragEnd}
@@ -149,9 +157,9 @@ export default function TaskListComp({ groupIndex: listIndex, taskList, draft, o
 					))}
 				</ul>
 			)}
-			<form class="add-list-entry-form" onSubmit={onAddTodo}>
+			<form class="add-list-entry-form" onSubmit={onAddTodo(e, task)}>
 				<label>
-					<input
+					<input 	
 						value={draft}
 						onInput={onDraftChange}
 						placeholder="Type a todo..."

@@ -6,15 +6,17 @@ import TaskListComp from "./components/TaskListComp";
 import { uuidv7 } from "uuidv7";
 
 export default function TodoList() {
+	
 	const [taskLists, setTaskLists] = useState<TaskList[]>([]);
-	const [taskListName, setTaskListName] = useState("");
+	const [newTaskListName, setTaskListName] = useState("");
 	const [todoDrafts, setTodoDrafts] = useState<Record<string, string>>({});
 
+	// Load initial tasks from IndexDB (TODO: Later backend?)
 	useEffect(() => {
 		taskDb.loadLists().then(setTaskLists).catch(console.error);
 	}, []);
 
-	const handleGroupInput = (e: Event) => {
+	function handleGroupInput(e:Event) {
 		setTaskListName((e.currentTarget as HTMLInputElement).value);
 	};
 
@@ -26,13 +28,14 @@ export default function TodoList() {
 	const handleCreateList = async (e: Event) => {
 		e.preventDefault();
 
-		const trimmed = taskListName.trim();
+		const trimmed = newTaskListName.trim();
 		if (!trimmed) return;
 
 		const newTaskList: TaskList = {
 			id: uuidv7(),
 			name: trimmed,
 			items: [],
+			archived: null,
 		};
 
 		// UI immediately
@@ -44,27 +47,38 @@ export default function TodoList() {
 	};
 
 
-	const handleAddTodoToGroup = async (groupId: string, e: Event) => {
-		e.preventDefault();
+	/**
+	 * 
+	 * WHY: We need to add list items to a list, this is a callback we pass to the {@link ListEntryComp} to enable it to do so
+	 * 
+	 * @param listIdToAddEntry - the id of the list the item should be added
+	 * @param event - the form event
+	 * 
+	 */
+	const handleAddTodoToGroup = async (task: Task, event: Event) => {
+		event.preventDefault();
 
-		const draft = (todoDrafts[groupId] ?? "").trim();
-		if (!draft) return;
+	 
+		const foundList = taskLists.find((currentTaskList) => currentTaskList.id === task.listId);
 
-		const group = taskLists.find((g) => g.id === groupId);
-		if (!group) return;
+		if (!foundList) {
+			console.warn("No list found for: " + task.listId);
 
-		const newTask: Task = { id:  uuidv7(), text: draft, dueDate:null, done:false, listId: group.id};
+			return;
+		}
+
+		const newTask: Task = { id:  uuidv7(), text: task.text, dueDate:null, done:null, listId: foundList.id, archived:null};
 
 		const updatedTaskList: TaskList = {
-			...group,
-			items: group.items.concat(newTask),
+			...foundList,
+			items: foundList.items.concat(newTask),
 		};
 
 		// Update UI immediately
-		setTaskLists((prev) => prev.map((g) => (g.id === groupId ? updatedTaskList : g)));
+		setTaskLists((prev) => prev.map((g) => (g.id === task.listId ? updatedTaskList : g)));
 
 		// Clear draft for that list
-		setTodoDrafts((prev) => ({ ...prev, [groupId]: "" }));
+		setTodoDrafts((prev) => ({ ...prev, [task.listId]: "" }));
 
 		// Persist
 		await taskDb.upsertList(updatedTaskList);
@@ -76,7 +90,7 @@ export default function TodoList() {
 			<form class="add-a-list-form" onSubmit={handleCreateList}>
 				<label>
 					<span>Add a list</span>
-					<input value={taskListName} onInput={handleGroupInput} />
+					<input value={newTaskListName} onInput={handleGroupInput} />
 				</label>
 				<button type="submit">Create a list</button>
 			</form>
@@ -89,7 +103,7 @@ export default function TodoList() {
 						taskList={group}
 						draft={todoDrafts[group.id] ?? ""}
 						onDraftChange={(e) => handleInputTodoDraft(group.id, e)}
-						onAddTodo={(e) => handleAddTodoToGroup(group.id, e)}
+						onAddTodo={handleAddTodoToGroup}
 						setGroups={setTaskLists}
 					/>
 				))}

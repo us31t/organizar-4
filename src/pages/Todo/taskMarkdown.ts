@@ -1,3 +1,4 @@
+import { uuidv7 } from "uuidv7";
 import { taskDb, TaskList, Task } from "./taskDb";
 
 /**
@@ -6,83 +7,98 @@ import { taskDb, TaskList, Task } from "./taskDb";
  */
 export async function exportToMarkdown(): Promise<string> {
 	const lists = await taskDb.loadLists();
-	let markdown = "# Meine Aufgaben\n\n";
+	let exportMarkdown = "# Task Export\n\n";
 
-	for (const group of lists) {
-		markdown += `## ${group.name}\n\n`;
-		
-		if (group.items.length === 0) {
-			markdown += "_Keine Aufgaben in dieser Liste_\n\n";
+	for (const list of lists) {
+		const listArchivedStr = list.archived ? ` (Archived at: ${new Date(list.archived).toISOString().split('T')[0]})` : "";
+		exportMarkdown += `## ${list.name} || ${listArchivedStr}\n\n`;
+
+		if (list.items.length === 0) {
+			exportMarkdown += "_No Entries_\n\n";
 			continue;
 		}
 
-		for (const item of group.items) {
-			const dateStr = item.dueDate ? ` (Due: ${new Date(item.dueDate).toISOString().split('T')[0]})` : "";
+		for (const item of list.items) {
+			const dateStr = item.dueDate ? ` (Due: ${new Date(item.dueDate).toISOString().split('T')[0]})` : "Due: -";
+			const archivedStr = item.archived ? ` (Archived at: ${new Date(item.archived).toISOString().split('T')[0]})` : "";
 			const statusStr = item.done ? "[x]" : "[ ]";
-			markdown += `- ${statusStr} ${item.text}${dateStr}\n`;
+			exportMarkdown += `- ${statusStr} ${item.text} || ${dateStr}, ${archivedStr}\n`;
 		}
-		markdown += "\n";
+
+		exportMarkdown += "\n";
 	}
 
-	return markdown.trim();
+	return exportMarkdown.trim();
 }
 
-/**
- * Importiert Daten aus einem Markdown-String und speichert sie in der Datenbank.
- * Übergibt die Listen inkl. Items an die DB, welche die Trennung übernimmt.
- */
+ 
 export async function importFromMarkdown(markdown: string): Promise<void> {
 	const lines = markdown.split("\n");
 	const tasksLists: TaskList[] = [];
-	
-	let currentGroup: TaskList | null = null;
-	let listCounter = Date.now();  
-	// Multiplikator/Abstand verhindert ID-Kollisionen bei schnellen Imports
-	let itemCounter = Date.now() + 1000; 
+	const archivedRegex = /\(Archived:\s*(\d{4}-\d{2}-\d{2})\)$/;
+	let taskList: TaskList | null = null;
 
 	for (const line of lines) {
-		const trimmed = line.trim();
+		let modifiedCurrentLine = line.trim();
+		let taskListArchivedAt: Date | null = null;
+		const foundArchivedList = modifiedCurrentLine.match(archivedRegex);
+		
+		if (foundArchivedList && foundArchivedList[1]) {
+			taskListArchivedAt = new Date(foundArchivedList[1]);
+			modifiedCurrentLine = modifiedCurrentLine.replace(archivedRegex, "").trim();
+		}
 
-		if (trimmed.startsWith("## ")) {
-			const name = trimmed.replace("## ", "").trim();
-			currentGroup = {
-				id: listCounter++,
+		if (modifiedCurrentLine.startsWith("## ")) {
+
+			const name = modifiedCurrentLine.replace("## ", "").trim();
+
+			taskList = {
+				id: uuidv7(),
 				name: name,
-				items: []
+				items: [],
+				archived: taskListArchivedAt
 			};
-			tasksLists.push(currentGroup);
+
+			tasksLists.push(taskList);
+
 			continue;
 		}
 
-		if (currentGroup && (trimmed.startsWith("- [ ]") || trimmed.toLowerCase().startsWith("- [x]"))) {
-			const isDone = trimmed.toLowerCase().startsWith("- [x]");
-			
-			// Entferne das Markdown-Präfix
-			let cleanText = trimmed.replace(/^-\s*\[[ xX]\]\s*/, "").trim();
+		if (taskList && (modifiedCurrentLine.startsWith("- [ ]") || modifiedCurrentLine.toLowerCase().startsWith("- [x]"))) {
+			const isDone = modifiedCurrentLine.toLowerCase().startsWith("- [x]");
+
+			let cleanText = modifiedCurrentLine.replace(/^-\s*\[[ xX]\]\s*/, "").trim();
 			let dueDate: Date | null = null;
+			let archivedAt: Date | null = null;
 
 			const dateRegex = /\(Due:\s*(\d{4}-\d{2}-\d{2})\)$/;
-			const match = cleanText.match(dateRegex);
+			
+			const foundDueDate = cleanText.match(dateRegex);
+			const foundArchived = cleanText.match(archivedRegex);
 
-			if (match && match[1]) {
-				dueDate = new Date(match[1]);
+			if (foundDueDate && foundDueDate[1]) {
+				dueDate = new Date(foundDueDate[1]);
 				cleanText = cleanText.replace(dateRegex, "").trim();
 			}
 
-			// NEU: listId wird hier direkt gesetzt, um dem Task-Interface zu entsprechen
+			if (foundArchived && foundArchived[1]) {
+				archivedAt = new Date(foundArchived[1]);
+				cleanText = cleanText.replace(archivedRegex, "").trim();
+			}
+
 			const todo: Task = {
-				id: itemCounter++,
-				listId: currentGroup.id, // Verknüpfung zur aktuellen Liste
+				id: uuidv7(),
+				listId: taskList.id,
 				text: cleanText,
 				dueDate: dueDate,
-				done: isDone
+				done: isDone,
+				archived: archivedAt
 			};
 
-			currentGroup.items.push(todo);
+			taskList.items.push(todo);
 		}
 	}
 
-	// upsertList schreibt nun die Liste in 'lists' und alle 'items' separat in 'tasks'
 	for (const taskList of tasksLists) {
 		await taskDb.upsertList(taskList);
 	}

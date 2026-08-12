@@ -8,19 +8,21 @@ type ListEntryProps = {
 	index: number;
 	taskList: TaskList;
 	taskListIndex: number;
-	setGroups: Dispatch<StateUpdater<TaskList[]>>;
+	setLists: Dispatch<StateUpdater<TaskList[]>>;
 	onDragOver: (e: DragEvent) => void;
 	onDragEnter: () => void;
 	onDragEnd: () => void;
 };
 
-export default function ListEntryComp({ task, index, taskList, taskListIndex, setGroups, onDragOver, 
+export default function ListEntryComp({ task, index, taskList, taskListIndex, setLists: setGroups, onDragOver, 
 	onDragEnter, 
 	onDragEnd }: ListEntryProps) {
 
 	const [editMode, setEditMode] = useState(false);
-	const [editText, setEditText] = useState(task.text);
+	const [editText, setEditText] = useState("");
+	const [editDueDate, setDueDate] = useState(new Date());
 	const [isDragging, setIsDragging] = useState(false);
+
 
 	const handleDragStart = (e: DragEvent) => {
 		e.stopPropagation();
@@ -39,19 +41,19 @@ export default function ListEntryComp({ task, index, taskList, taskListIndex, se
 		onDragEnd();
 	};
 
-	const handleDeleteOfEntry = async (groupId: number, todoId: number) => {
+	const handleDeleteOfEntry = async (groupId: string, todoId: string) => {
 		try {
-			await taskDb.deleteListEntry(groupId, todoId);
+			await taskDb.deleteTask(todoId);
 			setGroups(prev => prev.map(g => g.id === groupId ? { ...g, items: g.items.filter(i => i.id !== todoId) } : g));
 		} catch (error) {
 			console.error("Could not delete entry:", error);
 		}
 	}
 
-	const updateDoneFor = async (taskId: number) => {
+	const updateDoneFor = async (task: Task) => {
 		try {
-			await taskDb.updateDoneFor(taskId);
-			// TODO update as well with setGroups?
+			task.done = new Date()
+			await taskDb.upsertTask(task);
 		} catch (error) {
 			console.error("Could not update entry:", error);
 		}
@@ -63,17 +65,18 @@ export default function ListEntryComp({ task, index, taskList, taskListIndex, se
 		setEditMode(prev => !prev);
 	}
 
-	const handleUpdateTask = async (listId: number, taskId: number) => {
+	const handleUpdateTask = async (task: Task) => {
 		try {
-			await taskDb.updateTask(listId, taskId, { text: editText });
 
-			setGroups(prev => prev.map(g => 
-				g.id === listId 
-					? { ...g, items: g.items.map(i => i.id === taskId ? { ...i, text: editText } : i) } 
-					: g
-			));
-			
+			task.text = editText
+			task.dueDate = editDueDate
+
+			await taskDb.upsertTask(task);
+
+			console.info("Updated task to text: " + task.text + " Due " + task.dueDate)
+ 			
 			setEditMode(false);
+
 		} catch (error) {
 			console.error("Could not update entry:", error);
 		}
@@ -95,8 +98,8 @@ export default function ListEntryComp({ task, index, taskList, taskListIndex, se
 							<input 
 								id={`task-${task.id}`}
 								type="checkbox"  
-								onClick={() => updateDoneFor(task.id)}
-								checked={task.done}
+								onClick={() => updateDoneFor(task)}
+								checked={task.done != null}
 							/>
 							<span class="number">#{taskListIndex + 1}.{index + 1}</span>
 						</div>
@@ -112,11 +115,20 @@ export default function ListEntryComp({ task, index, taskList, taskListIndex, se
 						</div>
 					</div>
 				) : (
-					<input 
-						type="text" 
-						value={editText} 
-						onInput={(e) => setEditText((e.target as HTMLInputElement).value)} 
-					/>
+					<div>
+						<input 
+							type="text" 
+							value={editText} 
+							onInput={(e) => setEditText((e.target as HTMLInputElement).value)} 
+						/>
+
+						<input 
+							type="text" 
+							value={task.dueDate ? dayjs(task.dueDate).format("DD-MM-YYYY") : ""}
+							placeholder="DD-MM-YYYY"
+							onInput={(e) =>setDueDate(dayjs((e.target as HTMLInputElement).value).toDate())}
+						/>
+					</div>
 				)}
 
 				<span class="task-details">
@@ -128,7 +140,7 @@ export default function ListEntryComp({ task, index, taskList, taskListIndex, se
 					) : (
 						<div>
 							<button onClick={triggerEditMode}>Cancel</button>
-							<button onClick={() => handleUpdateTask(taskList.id, task.id)}>Save</button>
+							<button onClick={() => handleUpdateTask(task)}>Save</button>
 						</div>
 					)}
 				</span>

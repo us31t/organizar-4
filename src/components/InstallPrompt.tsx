@@ -34,18 +34,7 @@ export function InstallPrompt() {
 
     return (
         <div class="install-prompt-container">
-            {/* The button is now ALWAYS rendered */}
-            <button onClick={handleInstallClick} class="install-btn">
-                App installieren
-            </button>
-
-            {/* This message only shows on browsers like Firefox when clicked */}
-            {showFallbackMessage && (
-                <p class="fallback-text" style={{ marginTop: '8px', fontSize: '0.9rem', color: '#555' }}>
-                    Nutze das Browsermenü (z.B. Dreipunkt-Menü oder Teilen-Symbol) und wähle 
-                    <strong> "Zum Startbildschirm hinzufügen"</strong> oder <strong>"Installieren"</strong>.
-                </p>
-            )}
+             
         </div>
     );
 }

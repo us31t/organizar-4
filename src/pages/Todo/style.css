@@ -44,6 +44,80 @@
 				}
 			}
 
+			li.drag-over {
+				background: red;
+			}
+
+			.dnd-container {
+				font-family: system-ui, sans-serif;
+				max-width: 400px;
+				margin: 40px auto;
+				padding: 20px;
+				background: #f8fafc;
+				border-radius: 12px;
+				box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+			}
+
+			.dnd-title {
+				margin: 0 0 16px 0;
+				color: '#1e293b';
+				font-size: 18px;
+			}
+
+			.dnd-drop-area {
+				display: flex;
+				flex-direction: column;
+				gap: 8px;
+			}
+
+			.dnd-item {
+				display: flex;
+				align-items: center;
+
+
+				border-radius: 8px;
+				box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+				cursor: grab;
+				user-select: none;
+				border-left: 4px solid transparent;
+
+				/* Smoothly animate transitions when state classes change */
+				transition:
+					transform 0.2s cubic-bezier(0.2, 1, 0.2, 1),
+					opacity 0.2s ease,
+					border-color 0.2s ease;
+			}
+
+			.dnd-grab-handle {
+				margin-right: 12px;
+				color: #94a3b8;
+				font-size: 14px;
+				cursor: pointer;
+			}
+
+			.dnd-text {
+				color: #334155;
+				font-weight: 500;
+			}
+
+			/* State Modifier Classes */
+
+			.dnd-item.is-dragging {
+				opacity: 0.4;
+			}
+
+			/* Pushes item down if hovering near the top half */
+			.dnd-item.shift-down {
+				transform: translateY(25px);
+				/*border-left-color: #3b82f6;*/
+			}
+
+			/* Pulls item up if hovering near the bottom half */
+			.dnd-item.shift-up {
+				transform: translateY(-25px);
+				/*border-left-color: #ec4899;*/
+			}
+
 			.task {
 					display: flex;
 					align-items: center;	 /* vertical alignment */
@@ -72,6 +146,8 @@
 							}
 						}
 					}
+
+
  
 					.wrapper:has(input[type="checkbox"]:checked) .task-meta label {
 						text-decoration: line-through;

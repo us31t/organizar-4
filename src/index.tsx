@@ -28,7 +28,15 @@ export function App() {
 					</Router>
 				</main>
 			</LocationProvider>
-			<section>Install
+			<section>
+				<button
+					 
+					onClick={(event) => {
+						event.preventDefault();
+						window.location.reload();
+					}}
+				>Hard reload</button>
+
 				<InstallPrompt />
 			</section>
 		</ThemeProvider>

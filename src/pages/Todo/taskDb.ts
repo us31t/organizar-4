@@ -7,6 +7,7 @@ export interface Task {
 	dueDate: Date | null;
 	done: Date | null;
 	archived: Date | null;
+	sortOrder: number;
 }
 
 export interface TaskList {
@@ -77,6 +78,8 @@ function runMultiTx<T>(
 }
 
 export const taskDb = {
+
+
 	async loadLists(): Promise<TaskList[]> {
 		return runMultiTx<TaskList[]>(
 			[TABLE_LISTS, TABLE_TASKS],
@@ -90,20 +93,23 @@ export const taskDb = {
 
 					listReq.onsuccess = () => {
 						const lists = listReq.result as TaskList[];
-
-						if (lists.length === 0) {
-							return resolve([]);
-						}
+						if (lists.length === 0) return resolve([]);
 
 						const taskReq = taskStore.getAll();
 						
 						taskReq.onsuccess = () => {
 							const allTasks = taskReq.result as Task[];
 							
-							const listsWithTasks = lists.map(list => ({
-								...list,
-								items: allTasks.filter(task => task.listId === list.id)
-							}));
+							const listsWithTasks = lists.map(list => {
+								// ◄ FIX: Filtern und direkt nach dem .order Feld numerisch sortieren
+								const filteredTasks = allTasks.filter(task => task.listId === list.id);
+								filteredTasks.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+
+								return {
+									...list,
+									items: filteredTasks
+								};
+							});
 							
 							resolve(listsWithTasks);
 						};
@@ -114,24 +120,54 @@ export const taskDb = {
 		);
 	},
 
+
+ 
+
 	async upsertList(list: TaskList): Promise<void> {
 		return runMultiTx<void>(
-			[TABLE_LISTS],
+			[TABLE_LISTS, TABLE_TASKS], // ◄ FIX: Benötigt auch TABLE_TASKS Schreibrechte
 			"readwrite",
 			(tx) =>
-				new Promise((resolve, reject) => {
+				new Promise(async (resolve, reject) => {
 					const listStore = tx.objectStore(TABLE_LISTS);
+					const taskStore = tx.objectStore(TABLE_TASKS);
+
+					// 1. Liste ohne Items speichern
 					const { items, ...listData } = list;
 					const listReq = listStore.put(listData);
 
 					listReq.onsuccess = async () => {
+						// ◄ FIX: Schleife durch ALLE Items der Liste und updatet deren Position in der Task-Tabelle
 						if (items && items.length > 0) {
-							try {
-								await this.upsertTask(items[0]);
-								resolve();
-							} catch (error) {
-								reject(error);
-							}
+							let completedRequests = 0;
+							let hasError = false;
+
+							// 2. FIX: Rein synchrone Schleife über alle Tasks.
+							// Alle .put()-Anfragen werden SOFORT im selben Tick an IDB übergeben!
+							items.forEach((item, index) => {
+								const updatedTask = { 
+									...item, 
+									sortOrder: index, // Setzt die exakte Array-Position als Sortierung
+									listId: list.id 
+								};
+
+								const taskReq = taskStore.put(updatedTask);
+
+								taskReq.onsuccess = () => {
+									completedRequests++;
+									// Erst wenn die LETZTE Anfrage durch ist, schließen wir das Promise
+									if (completedRequests === items.length && !hasError) {
+										resolve();
+									}
+								};
+
+								taskReq.onerror = () => {
+									if (!hasError) {
+										hasError = true;
+										reject(taskReq.error);
+									}
+								};
+							});
 						} else {
 							resolve();
 						}
@@ -141,19 +177,25 @@ export const taskDb = {
 		);
 	},
 
-	async deleteTask(taskId: string): Promise<void> {
-		return runMultiTx<void>(
-			[TABLE_TASKS],
-			"readwrite",
-			(tx) =>
-				new Promise((resolve, reject) => {
-					const taskStore = tx.objectStore(TABLE_TASKS);
-					const req = taskStore.delete(taskId);
+ 
 
-					req.onsuccess = () => resolve();
-					req.onerror = () => reject(req.error);
-				})
-		);
+	async deleteTask(taskId: string): Promise<void> {
+		try {
+			return runMultiTx<void>(
+				[TABLE_TASKS],
+				"readwrite",
+				(tx) =>
+					new Promise((resolve, reject) => {
+						const taskStore = tx.objectStore(TABLE_TASKS);
+						const req = taskStore.delete(taskId);
+
+						req.onsuccess = () => resolve();
+						req.onerror = () => reject(req.error);
+					})
+			);
+		} catch (error) {
+			console.error("Could not delete task:", error);
+		}
 	},
 
 

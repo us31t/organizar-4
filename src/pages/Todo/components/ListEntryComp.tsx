@@ -2,53 +2,38 @@ import { useState } from "preact/hooks";
 import { taskDb, Task, type TaskList } from "../taskDb";
 import { Dispatch, StateUpdater } from "preact/hooks";
 import dayjs from "dayjs";
+import { TargetedDragEvent } from "preact";
 
 type ListEntryProps = {
 	task: Task;
 	index: number;
 	taskList: TaskList;
 	taskListIndex: number;
-	setLists: Dispatch<StateUpdater<TaskList[]>>;
-	onDragOver: (e: DragEvent) => void;
+	classNames: string;
+	callbackDeletionOfTask: (taskId: string) => void;
+	onDragOver: (e: TargetedDragEvent<HTMLLIElement>, draggedItemTargetId: string) => void;
 	onDragEnter: () => void;
 	onDragEnd: () => void;
+	onDragStart: (e:DragEvent, draggedItemId:string) => void;
+	onDragLeave: (e: DragEvent) => void;
+	onDrop: (e:DragEvent, draggedItemTargetId:string ) => void;
 };
 
-export default function ListEntryComp({ task, index, taskList, taskListIndex, setLists: setGroups, onDragOver, 
+export default function ListEntryComp({ task, index, taskList, taskListIndex, callbackDeletionOfTask, onDragOver, 
 	onDragEnter, 
-	onDragEnd }: ListEntryProps) {
+	onDragEnd, onDragStart, onDragLeave, onDrop, classNames }: ListEntryProps) {
 
 	const [editMode, setEditMode] = useState(false);
 	const [editText, setEditText] = useState("");
 	const [editDueDate, setDueDate] = useState(new Date());
 	const [isDragging, setIsDragging] = useState(false);
 
-
-	const handleDragStart = (e: DragEvent) => {
-		e.stopPropagation();
-		setIsDragging(true);
-
-		const metadata = { sourceListIndex: taskListIndex, sourceItemIndex: index };
-		window.sessionStorage.setItem("dragged_item_meta", JSON.stringify(metadata));
-
-		if (e.dataTransfer) {
-			e.dataTransfer.effectAllowed = "move";
-		}
-	};
-
 	const handleDragEndInternal = () => {
 		setIsDragging(false);
 		onDragEnd();
 	};
 
-	const handleDeleteOfEntry = async (groupId: string, todoId: string) => {
-		try {
-			await taskDb.deleteTask(todoId);
-			setGroups(prev => prev.map(g => g.id === groupId ? { ...g, items: g.items.filter(i => i.id !== todoId) } : g));
-		} catch (error) {
-			console.error("Could not delete entry:", error);
-		}
-	}
+	 
 
 	const updateDoneFor = async (task: Task) => {
 		try {
@@ -85,10 +70,13 @@ export default function ListEntryComp({ task, index, taskList, taskListIndex, se
 	return (
 		<li draggable={true} 
 			key={task.id}
-			onDragStart={handleDragStart}
-			onDragOver={onDragOver}
+			onDragStart={(e) => onDragStart(e, task.id)}
+			onDragOver={(e) => onDragOver(e, task.id)}
 			onDragEnter={onDragEnter}
 			onDragEnd={handleDragEndInternal}
+			onDragLeave={(e) => onDragLeave(e)}
+			onDrop={(e) => onDrop(e, task.id)}
+			className={classNames}
 		>
 			<section class="task">
 
@@ -106,6 +94,7 @@ export default function ListEntryComp({ task, index, taskList, taskListIndex, se
 						<div class="task-meta">
 							<label htmlFor={`task-${task.id}`}>
 								<strong>{task.text}</strong>
+								<div className="dnd-grab-handle">☰</div>
 							</label>
 							{dayjs(task.dueDate).isValid() ? (
 							<div class="meta">{dayjs(task.dueDate).format("DD-MM-YYYY")} - due {dayjs(task.dueDate).fromNow()}</div>
@@ -134,7 +123,7 @@ export default function ListEntryComp({ task, index, taskList, taskListIndex, se
 				<span class="task-details">
 					{!editMode ? (
 						<div>
-							<span onClick={() => handleDeleteOfEntry(taskList.id, task.id)} class="entry-menu delete-entry">🗑</span>
+							<span onClick={() => callbackDeletionOfTask(task.id)} class="entry-menu delete-entry">🗑</span>
 							<span onClick={triggerEditMode} class="entry-menu">🖊</span>
 						</div>
 					) : (

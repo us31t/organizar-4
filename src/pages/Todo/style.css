@@ -93,6 +93,7 @@
 				color: #94a3b8;
 				font-size: 14px;
 				cursor: pointer;
+				display: inline-block;
 			}
 
 			.dnd-text {
@@ -175,12 +176,13 @@
 						font-size: 0.7em;
 						margin: 0.3em 0 0 0;
 						text-align: left;
+						display: inline-block;
 					}
 
 					.task-details {
 						padding: 0.3rem;
 						
-						visibility: hidden;
+						visibility: visible;
 
 						.overdue {
 							background: rgba(255, 63, 63, 0.8);

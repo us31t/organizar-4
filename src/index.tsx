@@ -13,6 +13,7 @@ import 'dayjs/locale/de';
 import 'virtual:pwa-register';
 import { InstallPrompt } from './components/InstallPrompt.js';
 import { registerSW } from 'virtual:pwa-register';
+import customParseFormat from 'dayjs/plugin/customParseFormat' 
 
 export function App() {
 	return (
@@ -63,8 +64,7 @@ if (typeof window !== 'undefined') {
 }
 
 
- 
-
+dayjs.extend(customParseFormat);
 dayjs.extend(relativeTime);
 dayjs.locale('en');
 

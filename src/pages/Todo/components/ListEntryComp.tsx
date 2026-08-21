@@ -27,6 +27,7 @@ export default function ListEntryComp({ task, index, taskList, taskListIndex, ca
 	const [editText, setEditText] = useState("");
 	const [editDueDate, setDueDate] = useState(new Date());
 	const [isDragging, setIsDragging] = useState(false);
+	const DATEFORMAT = "DD-MM-YYYY"
 
 	const handleDragEndInternal = () => {
 		setIsDragging(false);
@@ -37,7 +38,12 @@ export default function ListEntryComp({ task, index, taskList, taskListIndex, ca
 
 	const updateDoneFor = async (task: Task) => {
 		try {
-			task.done = new Date()
+			if(task.done) {
+				task.done = null
+			} else {
+				task.done = new Date()
+			}
+				
 			await taskDb.upsertTask(task);
 		} catch (error) {
 			console.error("Could not update entry:", error);
@@ -67,8 +73,20 @@ export default function ListEntryComp({ task, index, taskList, taskListIndex, ca
 		}
 	}
 
+	const validateDate = (input: HTMLInputElement) => {
+
+		var date = dayjs(input.value, DATEFORMAT)
+		
+		console.log("Called validDate " + input.value, date);
+
+		if(date.isValid()) {
+			setDueDate(date.toDate())
+			console.log("Date is valid!");
+		}
+	}
+
 	return (
-		<li draggable={true} 
+		<li draggable={!editMode} 
 			key={task.id}
 			onDragStart={(e) => onDragStart(e, task.id)}
 			onDragOver={(e) => onDragOver(e, task.id)}
@@ -87,17 +105,22 @@ export default function ListEntryComp({ task, index, taskList, taskListIndex, ca
 								id={`task-${task.id}`}
 								type="checkbox"  
 								onClick={() => updateDoneFor(task)}
-								checked={task.done != null}
+								checked={task.done != null || task.done == true}
 							/>
 							<span class="number">#{taskListIndex + 1}.{index + 1}</span>
 						</div>
 						<div class="task-meta">
 							<label htmlFor={`task-${task.id}`}>
 								<strong>{task.text}</strong>
-								<div className="dnd-grab-handle">☰</div>
 							</label>
+							<div className="dnd-grab-handle">
+								☰
+							</div>
+							
 							{dayjs(task.dueDate).isValid() ? (
-							<div class="meta">{dayjs(task.dueDate).format("DD-MM-YYYY")} - due {dayjs(task.dueDate).fromNow()}</div>
+								<div class="meta">
+									{dayjs(task.dueDate).format(DATEFORMAT)} - due {dayjs(task.dueDate).fromNow()}
+								</div>
 							): (
 								<span></span>
 							)}
@@ -113,9 +136,9 @@ export default function ListEntryComp({ task, index, taskList, taskListIndex, ca
 
 						<input 
 							type="text" 
-							value={task.dueDate ? dayjs(task.dueDate).format("DD-MM-YYYY") : ""}
-							placeholder="DD-MM-YYYY"
-							onInput={(e) =>setDueDate(dayjs((e.target as HTMLInputElement).value).toDate())}
+							value = {editDueDate ? dayjs(editDueDate).format(DATEFORMAT) : ""}
+							placeholder="DD-MM-YYYY>"
+							onInput={(e) =>validateDate((e.target as HTMLInputElement))} 
 						/>
 					</div>
 				)}
@@ -123,8 +146,16 @@ export default function ListEntryComp({ task, index, taskList, taskListIndex, ca
 				<span class="task-details">
 					{!editMode ? (
 						<div>
-							<span onClick={() => callbackDeletionOfTask(task.id)} class="entry-menu delete-entry">🗑</span>
-							<span onClick={triggerEditMode} class="entry-menu">🖊</span>
+							<span 
+								onClick={() => callbackDeletionOfTask(task.id)} 
+								class="entry-menu delete-entry">
+									🗑
+							</span>
+							<span 
+								onClick={triggerEditMode} 
+								class="entry-menu">
+									🖊
+							</span>
 						</div>
 					) : (
 						<div>

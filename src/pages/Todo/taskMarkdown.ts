@@ -91,7 +91,8 @@ export async function importFromMarkdown(markdown: string): Promise<void> {
 				listId: taskList.id,
 				text: cleanText,
 				dueDate: dueDate,
-				done: isDone,
+				done: new Date(),
+				sortOrder: 0,
 				archived: archivedAt
 			};
 

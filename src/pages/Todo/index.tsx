@@ -14,7 +14,9 @@
 
 		return [taskLists, setCustomValue] as const;
 	}
-
+	function filter() {
+		
+	}
 	export default function TodoList() {
 		
 		const [taskLists, setTaskLists] =  useState<TaskList[]>([])
@@ -57,13 +59,45 @@
 
 		return (
 			<div class="list-page">
-				<form class="add-a-list-form" onSubmit={handleCreateList}>
-					<label>
-						<span>Add a list</span>
-						<input value={newTaskListName} onInput={handleListTextUpdate} />
-					</label>
-					<button type="submit">Create a list</button>
-				</form>
+
+				{taskLists.length === 0 ? (
+					<div class="start-info">
+						Hi there! With the organizar you can organize your todos and informations.
+						The data is only stored in the browser (we do not store any of your data).
+						Be careful! Browserdata can be lost, so don`t forget to export your data (top right).
+					</div>
+				) : (<span></span>)}
+
+				<div class="header">
+
+					<div class="filter">
+						<h3>Filter</h3>
+						<form class="form-filter-tasks" onSubmit={filter}>
+							<button>
+								<input id="filter-item-show-due-checkbox" type="checkbox"></input>
+								<label for="filter-item-show-due-checkbox">show due tasks</label>
+							</button> 
+							<input type="date" value={new Date().toLocaleDateString('en-CA')}></input>
+							<button>show tasks from date</button>
+						</form>
+
+						<form>
+							<label for="search-test">Suche</label>
+							<input id="search-text" placeholder="Search your data" type="text"></input>
+							<button>Search</button>
+						</form>
+					</div>
+
+					<form class="add-a-list-form" onSubmit={handleCreateList}>
+						<label>
+							{taskLists.length === 0 ? (
+								<span>What is on your mind? Save it to a list!<br/><br/></span>
+							) : (<span></span>)}
+							<input placeholder={"Enter list name"} value={newTaskListName} onInput={handleListTextUpdate} />
+						</label>
+						<button type="submit">Create</button>
+					</form>
+				</div>
 
 				<div class="lists">
 					{taskLists.map((taskList, index) => (

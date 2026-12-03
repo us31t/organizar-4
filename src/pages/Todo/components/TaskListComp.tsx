@@ -264,6 +264,20 @@ export default function TaskListComp({ taskListIndex, taskList, setTaskLists }: 
 		handleDragEnd();
 	};
 
+	const openOrCloseList = (spanHtml : HTMLInputElement) => {
+		if(!spanHtml)
+			return
+
+		const htmlOfList = spanHtml.parentElement?.parentElement?.parentElement
+
+		if(!htmlOfList)
+			return;
+
+		if(htmlOfList.classList.contains("open"))
+			htmlOfList.classList.remove("open")
+		else
+			htmlOfList.classList.add("open");
+	}
 
 
 	/**
@@ -278,9 +292,7 @@ export default function TaskListComp({ taskListIndex, taskList, setTaskLists }: 
 				<span>#{taskListIndex + 1}</span>
 				<h3>
 					{!isEditModeForCurrList ? (
-						<span>
-							<span>{taskList.name}</span>
-						</span>
+						<span onClick={(e) => openOrCloseList((e.target as HTMLInputElement))}>{taskList.name}</span>
 					) : (
 						<input 
 							type="text" 
@@ -292,10 +304,10 @@ export default function TaskListComp({ taskListIndex, taskList, setTaskLists }: 
 
 				<span class="task-list-details">
 					{!isEditModeForCurrList ? (
-						<span class="task-list-menu">
-							<span onClick={triggerEditMode} class="entry-menu">🖊</span>
-							<span onClick={() => handleDeletionOfList(taskList)} class="delete-group">🗑</span>
-						</span>
+						<div class="task-list-menu">
+							<span onClick={triggerEditMode} class="edit-group"></span>
+							<span onClick={() => handleDeletionOfList(taskList)} class="delete-group"></span>
+						</div>
 					) : (
 						<div>
 							<button onClick={triggerEditMode}>Cancel</button>
@@ -308,50 +320,53 @@ export default function TaskListComp({ taskListIndex, taskList, setTaskLists }: 
 			{currentTaskList.items.length === 0 ? (
 				<p class="empty-placeholder" onDragEnter={() => handleDragEnterItem(0)}>(empty)</p>
 			) : (
-				<ul class="dnd-drop-area">
-					{currentTaskList.items.map((task, index) => {
+				<div class="task-list">
+					<ul class="dnd-drop-area">
+						{currentTaskList.items.map((task, index) => {
 
-						if(task == undefined) {
-							return
-						}
+							if(task == undefined) {
+								return
+							}
 
-						console.log("task", task);
+							console.log("task", task);
 
-						const isDragged = task.id === draggedItemId;
-						const isHovered = task.id === hoveredItemId;
+							const isDragged = task.id === draggedItemId;
+							const isHovered = task.id === hoveredItemId;
 
-						// Build string of classes dynamically
-						let itemClasses = 'dnd-item';
-						if (isDragged) itemClasses += ' is-dragging';
-						if (isHovered && !isDragged) {
-							itemClasses += dropIndicator === 'before' ? ' shift-down' : ' shift-up';
-						}
+							// Build string of classes dynamically
+							let itemClasses = 'dnd-item';
+							if (isDragged) itemClasses += ' is-dragging';
+							if (isHovered && !isDragged) {
+								itemClasses += dropIndicator === 'before' ? ' shift-down' : ' shift-up';
+							}
 
-						return (<ListEntryComp 
+							return (<ListEntryComp 
 
-							key={task.id}
-							task={task}
-							index={index}
-							taskList={taskList}
-							taskListIndex={taskListIndex}
-							callbackDeletionOfTask={callbackDeletionOfTask}
-							classNames={itemClasses}
-							onDragOver={handleDragOver}
-							onDragEnter={() => handleDragEnterItem(index)}
-							onDragEnd={handleDragEnd}
-							onDragStart={(e) => handleDragStart(e, task.id, index)} 
-							onDragLeave={handleDragLeave}
-							onDrop={handleDrop}
-						/>);
-					})}
-				</ul>
+								key={task.id}
+								task={task}
+								index={index}
+								taskList={taskList}
+								taskListIndex={taskListIndex}
+								callbackDeletionOfTask={callbackDeletionOfTask}
+								classNames={itemClasses}
+								onDragOver={handleDragOver}
+								onDragEnter={() => handleDragEnterItem(index)}
+								onDragEnd={handleDragEnd}
+								onDragStart={(e) => handleDragStart(e, task.id, index)} 
+								onDragLeave={handleDragLeave}
+								onDrop={handleDrop}
+							/>);
+						})}
+					</ul>
+				</div>
 			)}
 			<form class="add-list-entry-form" onSubmit={callbackAddOfTodo}>
 				<label>
 					<input 	
 						value={draftTaskName}
 						onInput={(e) => setDraftTaskName((e.currentTarget as HTMLInputElement).value)}
-						placeholder="Type a todo..."
+						placeholder={"Whats on your mind regarding '" + currentTaskList.name + "' ?"}
+						class="new-item-textfield"
 					/>
 				</label>
 				<button type="submit">+ Add</button>

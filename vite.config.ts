@@ -43,4 +43,18 @@ export default defineConfig({
 			}
 		})
 	],
+esbuild: {
+    // Schließt normale TS/TSX/JSX-Dateien UND das datepicker-Paket ein
+    include: /\.(tsx?|jsx)$|node_modules\/@preachjs\/datepicker\/.*\.js$/,
+    exclude: [],
+  },
+  optimizeDeps: {
+    esbuildOptions: {
+      loader: {
+        '.js': 'jsx',
+      },
+      jsx: 'automatic',
+      jsxImportSource: 'preact',
+    },
+  },
 });

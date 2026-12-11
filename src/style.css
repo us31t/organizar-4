@@ -11,7 +11,7 @@
 	--color-contrast: var(--color-black);
 	
 
-	--contrast-color: rgba(var(--color-contrast),1);
+	--contrast-color: rgb(var(--color-contrast));
 	--contrast-color-90: rgba(var(--color-contrast), 0.9);
 	--contrast-color-80: rgba(var(--color-contrast),0.8);
 	--contrast-color-70: rgba(var(--color-contrast), 0.7);
@@ -53,6 +53,7 @@
 	:root {
 		--color-contrast: var(--color-white);
 		--color-main: var(--color-black);
+
 	}
 }
 
@@ -74,6 +75,17 @@
 	/* url of the font */
 }
 
+@font-face {
+	font-family: roboto-bold;
+	/* set name */
+	src: url(assets/fonts/roboto-latin-900-normal.ttf);
+	src: url(assets/fonts/roboto-latin-900-normal.woff);
+	src: url(assets/fonts/roboto-latin-900-normal.woff2);
+	/* url of the font */
+}
+
+
+
  *{
 	box-sizing: border-box;
  }
@@ -91,20 +103,30 @@ html.dark {
 
 body {
 	margin: 0;
-	background: var(--main-color);
+	background: var(--main-color-10);
 	color: var(--contrast-color);
 	font-family: roboto, serif;
+}
+
+strong, b {
+	font-family: roboto-bold;
 }
 
 input {
 	padding: 0.6rem;
 	margin: 0 0.3rem;
-	background: var(--contrast-color-60);
+	background: var(--contrast-color-90);
+	color: var(--main-color) !important;
 }
 
 button, .button {
-	padding: 0.3rem 0.6rem;
-	background: var(--primary-color)
+	padding: 0.8rem 0.8rem;
+	background: var(--main-color);
+	cursor: pointer;
+	opacity: 1;
+	font-size: 1.2rem;
+	border: 1px solid var(--main-color-20);
+	border-radius: 0.3em;
 }
 
 #app {
@@ -116,7 +138,7 @@ button, .button {
 header {
 	display: flex;
 	justify-content: flex-end;
-	background-color: var(--primary-color);
+	background-color: var(--contrast-color-10);
 }
 
 header nav {
@@ -124,7 +146,7 @@ header nav {
 }
 
 header a {
-	color: rgb(var(--color-white));
+	color: rgb(var(--primary-color));
 	padding: 0.75rem;
 	text-decoration: none;
 	cursor: pointer;
@@ -139,7 +161,6 @@ header a.active {
 header a:hover {
 	background-color: var(--main-color);
 	color: rgb(var(--contrast-color));
-	box-shadow: 0 6px 15px -3px var(--primary-color);
 }
 
 main {
@@ -152,9 +173,9 @@ main {
 }
 
 button {
-	margin: 0 1rem;
-	font-weight: bold;
-	box-shadow: 0px 0px 5px 3.5px rgba(var(--color-black), 0.2);
+	margin: 0.5rem 0.5rem;
+	font-family: roboto-bold;
+
 	border: none;
 }
 
@@ -163,7 +184,7 @@ button:hover {
 }
 
 h1, h2, h3, h4, h5, h6 {
-	font-weight: bold;
+	font-family: roboto-bold;
 }
 
 .love {
@@ -182,7 +203,9 @@ h1, h2, h3, h4, h5, h6 {
 
 @media (prefers-color-scheme: light) {
  
-	 
+	body {
+		background-color: red !important;  
+	}
 }
 
 

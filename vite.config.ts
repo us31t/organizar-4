@@ -2,59 +2,70 @@ import { defineConfig } from 'vite';
 import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
 	plugins: [
 		preact({
 			prerender: {
-				enabled: true,
+				enabled: command === 'build',
 				renderTarget: '#app',
 				additionalPrerenderRoutes: ['/404'],
-				previewMiddlewareEnabled: true,
+				previewMiddlewareEnabled: command === 'build',
 				previewMiddlewareFallback: '/404',
 			},
 		}),
 		VitePWA({
 			registerType: 'autoUpdate',
-			injectRegister: 'auto', // Allows Vite to handle the lifecycle injection automatically
+			injectRegister: 'auto',
 			manifest: {
-				name: 'My Preact PWA App',
-				short_name: 'PreactPWA',
-				description: 'Testing my Preact PWA integration',
+				name: 'Organizar',
+				short_name: 'Organizar',
+				description: 'A simple todo app',
 				theme_color: '#007acc',
 				background_color: '#ffffff',
 				display: 'standalone',
-				start_url: '/lists', // Standard absolute root
-				scope: '/',		 // Standard absolute root
+				start_url: '/',
+				scope: '/',
 				icons: [
 					{
-						src: '/pwa-192x192.png', // Add leading slashes to prevent path nesting issues
+						src: '/pwa-192x192.png',
 						sizes: '192x192',
-						type: 'image/png'
+						type: 'image/png',
 					},
 					{
 						src: '/pwa-512x512.png',
 						sizes: '512x512',
-						type: 'image/png'
-					}
-				]
+						type: 'image/png',
+					},
+				],
+			},
+			workbox: {
+				navigateFallbackDenylist: [/^\/api/],
 			},
 			devOptions: {
-				enabled: true // Keeps the service worker active even during local testing
-			}
-		})
+				enabled: true,
+				navigateFallbackAllowlist: [/^\/$/],
+			},
+		}),
 	],
-esbuild: {
-    // Schließt normale TS/TSX/JSX-Dateien UND das datepicker-Paket ein
-    include: /\.(tsx?|jsx)$|node_modules\/@preachjs\/datepicker\/.*\.js$/,
-    exclude: [],
-  },
-  optimizeDeps: {
-    esbuildOptions: {
-      loader: {
-        '.js': 'jsx',
-      },
-      jsx: 'automatic',
-      jsxImportSource: 'preact',
-    },
-  },
-});
+	server: {
+		proxy: {
+			'/api': {
+				target: 'http://127.0.0.1:8080',
+				changeOrigin: true,
+			},
+		},
+	},
+	esbuild: {
+		include: /\.(tsx?|jsx)$|node_modules\/@preachjs\/datepicker\/.*\.js$/,
+		exclude: [],
+	},
+	optimizeDeps: {
+		esbuildOptions: {
+			loader: {
+				'.js': 'jsx',
+			},
+			jsx: 'automatic',
+			jsxImportSource: 'preact',
+		},
+	},
+}));

@@ -3,7 +3,7 @@ import { h, JSX } from 'preact';
 import { Header } from './components/Header.jsx';
 import { Home } from './pages/Home/index.jsx';
 import {Support} from './pages/Support/index.jsx'
-import Todo from './pages/Todo/index.jsx';
+import GridView from './pages/GridView/index.js';
 import { NotFound } from './pages/_404.jsx';
 import './style.css';
 import { ThemeProvider } from './components/ThemeToggle.js';
@@ -14,6 +14,11 @@ import 'virtual:pwa-register';
 import { InstallPrompt } from './components/InstallPrompt.js';
 import { registerSW } from 'virtual:pwa-register';
 import customParseFormat from 'dayjs/plugin/customParseFormat' 
+import { SwipeTest } from './pages/SwipeTest/index.js';
+
+
+
+
 
 export function App() {
 	return (
@@ -22,10 +27,11 @@ export function App() {
 				<Header />
 				<main>
 					<Router>
-						<Route path="/" component={Todo} />
+						<Route path="/" component={Home} />
 						<Route default component={NotFound} />
-						<Route path="/lists" component={Todo} />
+						<Route path="/lists" component={GridView} />
 						<Route path="/support" component={Support} />
+						<Route path="/swipe-test" component={SwipeTest} />
 					</Router>
 				</main>
 			</LocationProvider>

@@ -127,7 +127,8 @@ dist
 
 # pnpm
 .pnpm-store
-
+/public
+/dev-dist
 # yarn v3
 .pnp.*
 .yarn/*

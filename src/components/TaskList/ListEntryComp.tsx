@@ -1,12 +1,8 @@
 import { useState } from "preact/hooks";
-import { taskDb, Task, type TaskList } from "../taskDb";
-import { Dispatch, StateUpdater } from "preact/hooks";
+import { taskDb, Task, type TaskList } from "../../pages/GridView/taskDb";
 import dayjs from "dayjs";
 import { TargetedDragEvent } from "preact";
-import editIcon from'../../../assets/icons/edit3.svg';
-import deleteIcon from'../../../assets/icons/delete2.svg';
-import dragAndDropIcon from'../../../assets/icons/drag2-light.svg';
-import { Calendar } from '@preachjs/datepicker'
+import ListItemService from "../../hooks/taskService";
 
 type ListEntryProps = {
 	task: Task;
@@ -39,8 +35,6 @@ export default function ListEntryComp({ task, index, taskList, taskListIndex, ca
 		onDragEnd();
 	};
 
-	 
-
 	const updateDoneFor = async (task: Task) => {
 		try {
 			if(task.done) {
@@ -55,28 +49,13 @@ export default function ListEntryComp({ task, index, taskList, taskListIndex, ca
 		}
 	}
 
- 
 	const triggerEditMode = () => {
 		setEditText(task.text);
 		setEditMode(prev => !prev);
 	}
 
-	const handleUpdateTask = async (task: Task) => {
-		try {
 
-			task.text = editText
-			task.dueDate = editDueDate
 
-			await taskDb.upsertTask(task);
-
-			console.info("Updated task to text: " + task.text + " Due " + task.dueDate)
- 			
-			setEditMode(false);
-
-		} catch (error) {
-			console.error("Could not update entry:", error);
-		}
-	}
 
 	const validateDate = (input: HTMLInputElement) => {
 
@@ -86,39 +65,49 @@ export default function ListEntryComp({ task, index, taskList, taskListIndex, ca
 
 		if(date.isValid()) {
 			setDueDate(date.toDate())
-			console.log("Date is valid!");
 		}
 	}
 
+
 	function formatDateInput(date:Date) {
-  if (!date) return ''
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-function parseDateInput(value:string):Date {
-	console.log("parsing date", value);
-  if (!value) return null
-  const [year, month, day] = value.split('-').map(Number)
-  return new Date(year, month - 1, day)
-}
+		if (!date) 
+			return ''
+
+		const year = date.getFullYear()
+		const month = String(date.getMonth() + 1).padStart(2, '0')
+		const day = String(date.getDate()).padStart(2, '0')
+
+		return `${year}-${month}-${day}`
+	}
+
+
+	function parseDateInput(value:string) : Date | null {
+	
+		if (!value) 
+			return null
+
+		const [year, month, day] = value.split('-').map(Number)
+		return new Date(year, month - 1, day)
+	}
+
+	/**
+	 * RENDERs HTML
+	 */
 	return (
 		<li draggable={!editMode} 
-			key={task.id}
-			onDragStart={(e) => onDragStart(e, task.id)}
-			onDragOver={(e) => onDragOver(e, task.id)}
+			key={task.uuid}
+			onDragStart={(e) => onDragStart(e, task.uuid)}
+			onDragOver={(e) => onDragOver(e, task.uuid)}
 			onDragEnter={onDragEnter}
 			onDragEnd={handleDragEndInternal}
 			onDragLeave={(e) => onDragLeave(e)}
-			onDrop={(e) => onDrop(e, task.id)}
+			onDrop={(e) => onDrop(e, task.uuid)}
 			className={classNames}
 		>
 			<section class="task">
 
-				
 					<div class="wrapper">
-						<div class="header">
+						<div class="entry-header">
 							<div class="task-details">
 								{dayjs(task.dueDate).isValid() ? (
 									<div class="meta">
@@ -130,7 +119,7 @@ function parseDateInput(value:string):Date {
 							</div>
 								<div>
 									<span 
-										onClick={() => callbackDeletionOfTask(task.id)} 
+										onClick={() => callbackDeletionOfTask(task.uuid)} 
 										class="header-item delete-entry">
 											<span class="delete"></span>
 									</span>
@@ -142,21 +131,25 @@ function parseDateInput(value:string):Date {
 									
 								</div>
 						</div>
-						<div class="content">
+						
+						<div 
+							class="content" 
+							onClick={() => updateDoneFor(task)}
+						>
 
 							{!editMode ? (
 
 								<div class="info">
 									<input 
-										id={`task-${task.id}`}
-										type="checkbox"  
+										id={`task-${task.uuid}`}
+										type="checkbox"
 										onClick={() => updateDoneFor(task)}
 										checked={task.done != null || task.done == true}
 									/>
 									<span class="number">#{taskListIndex + 1}.{index + 1}</span>
 
 									<div class="task-meta">
-									<label htmlFor={`task-${task.id}`}>
+									<label htmlFor={`task-${task.uuid}`}>
 										<strong>{task.text}</strong>
 									</label>
 								</div>
@@ -172,31 +165,27 @@ function parseDateInput(value:string):Date {
 										id="edit-text"
 									/>
 
-									<label for="edit-due-date">Datum</label>			
-								
+									<label for="edit-due-date">Datum</label>
+
 											<input
 												name="min"
 												type="date"
 												value={formatDateInput(editDueDate ?? new Date())}
 												onChange={e => {
-													setDueDate(parseDateInput((e.target as HTMLInputElement).value))
+													const parsed = parseDateInput((e.target as HTMLInputElement).value);
+													if (parsed !== null) 
+														setDueDate(parsed);
 												}}
 											/>
 									<div class="edit-actions">
 										<button onClick={triggerEditMode}>Cancel</button>
-										<button onClick={() => handleUpdateTask(task)}>Save</button>
+										<button onClick={() => ListItemService.updateTask(task.uuid, editText, editDueDate)}>Save</button>
 									</div>
 								</div>
 							)}
-
 						</div>
 						<div class="footer"></div>
-						
-						
 					</div>
-				
-
-				
 			</section>
 		</li>
 	);

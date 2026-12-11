@@ -1,11 +1,12 @@
-import { Task, taskDb, type TaskList } from "../taskDb";
-import "../style.css";
+import { Task, taskDb, type TaskList } from "../../pages/GridView/taskDb";
+import "./style.css";
 import { Dispatch, StateUpdater, useEffect, useRef, useState } from "preact/hooks";
 import ListEntryComp from "./ListEntryComp";
 import { isMemo } from "preact/compat";
-import {isEmpty} from "../../../utils"
+import {isEmpty} from "../../utils"
 import { uuidv7 } from "uuidv7";
 import { TargetedDragEvent } from "preact";
+import ListItemService from "../../hooks/taskService";
 
 type Props = {
 	taskListIndex: number;
@@ -15,10 +16,10 @@ type Props = {
 
 /**
  * 
- * The TaskListComp provides CRUD functionality for {@link TaskList}
+ * The ListGridComp provides CRUD functionality for {@link TaskList}
  *	
  */
-export default function TaskListComp({ taskListIndex, taskList, setTaskLists }: Props) {
+export default function ListGridComp({ taskListIndex, taskList, setTaskLists }: Props) {
 
 	const [isEditModeForCurrList, setEditMode] = useState(false);
 	const [currentTaskList, setCurrentTaskList] = useState(taskList);
@@ -29,6 +30,9 @@ export default function TaskListComp({ taskListIndex, taskList, setTaskLists }: 
 	const draggedItemRef = useRef<{ sourceListIndex: number; sourceItemIndex: number } | null>(null);
 	const dragNode = useRef<HTMLElement | null>(null);
 
+	useEffect(() => {
+		setCurrentTaskList(taskList);
+	}, [taskList]);
 
 	/**
 	 * 
@@ -41,11 +45,11 @@ export default function TaskListComp({ taskListIndex, taskList, setTaskLists }: 
 			for(const task in taskList.items) {
 				await taskDb.deleteTask(task)
 			}
-			await taskDb.deleteList(taskList.id);
+			await taskDb.deleteList(taskList.uuid);
 
 			 
 			setTaskLists((prevGroups) => 
-				prevGroups.filter((currList) => currList.id !== taskList.id)
+				prevGroups.filter((currList) => currList.uuid !== taskList.uuid)
 			);
 			
 
@@ -62,7 +66,7 @@ export default function TaskListComp({ taskListIndex, taskList, setTaskLists }: 
 			console.log("Saved list with name: " + currentTaskList.name)
 			setTaskLists((prevLists) =>
 				prevLists.map((list) =>
-					list.id === currentTaskList.id ? currentTaskList : list
+					list.uuid === currentTaskList.uuid ? currentTaskList : list
 				)
 			);
 
@@ -90,38 +94,7 @@ export default function TaskListComp({ taskListIndex, taskList, setTaskLists }: 
 		setCurrentTaskList(currentTaskList)
 	}
 
-	async function callbackAddOfTodo(event: Event) {
-		
-		event.preventDefault();
 
-		if(!draftTaskName) {
-			console.warn("Can not save task with empty title!");
-			return;
-		}
-
-		const task: Task = {
-			id: uuidv7(),
-			text: draftTaskName,
-			listId: taskList.id,
-			dueDate: null,
-			done: null,
-			archived: null,
-			sortOrder: currentTaskList.items.length
-		}
-		await taskDb.upsertTask(task);
-
-		const updatedItems = currentTaskList.items.concat(task);
-		const updatedList = {
-			...currentTaskList,
-			items: updatedItems
-		};
-
-		setCurrentTaskList(updatedList);
-
-		setDraftTaskName("")
-
-		console.debug("Saved Task!");
-	}
 
 	async function callbackDeletionOfTask(taskId: string) {
 	
@@ -160,7 +133,7 @@ export default function TaskListComp({ taskListIndex, taskList, setTaskLists }: 
 
 		setTaskLists((prevGroups) => {
 			// 1. Deep-Copy des gesamten übergeordneten States erstellen
-			const nextGroups = prevGroups.map(g => ({ ...g, items: [...g.items] }));
+			const nextGroups = prevGroups.map(g => ({ ...g, items: [...g.entries] }));
 			
 			const sourceList = nextGroups[sourceListIndex];
 			const targetList = nextGroups[taskListIndex];
@@ -279,6 +252,42 @@ export default function TaskListComp({ taskListIndex, taskList, setTaskLists }: 
 			htmlOfList.classList.add("open");
 	}
 
+	const shareList = async (taskList: TaskList) => {
+		if(!taskList)
+			return;
+		const payload = {
+			entries: [{text: "test"}, ],
+			timestamp: Date.now()
+		};
+		console.log("clicked", taskList);
+		try {
+
+			const response = await fetch('/api/lists', {
+				method: 'POST',
+				headers: {
+				'Content-Type': 'application/json',
+				},
+				body: JSON.stringify(taskList),
+			});
+
+			// Wichtig: fetch wirft bei HTTP-Fehlern (z.B. 400 oder 500) keinen automatischen Error
+			if (!response.ok) {
+				throw new Error(`HTTP-Fehler! Status: ${response.status}`);
+			}
+
+			const data = await response.json();
+			console.log('Erfolgreich gesendet:', data);
+			return data;
+			
+			} catch (err) {
+				//setError(err.message);
+				console.error('Fehler beim Senden:', err);
+			} finally {
+				//setLoading(false);
+			}
+		};
+
+		
 
 	/**
 	 * 
@@ -287,7 +296,7 @@ export default function TaskListComp({ taskListIndex, taskList, setTaskLists }: 
 	 */
 
 	return (
-		<div class="tasks" >
+		<div class="lists" >
 			<div class="group-info">
 				<span>#{taskListIndex + 1}</span>
 				<h3>
@@ -302,9 +311,11 @@ export default function TaskListComp({ taskListIndex, taskList, setTaskLists }: 
 					)}
 				</h3>
 
+				 
 				<span class="task-list-details">
 					{!isEditModeForCurrList ? (
 						<div class="task-list-menu">
+							<span onClick={() => shareList(taskList)}>Share</span>
 							<span onClick={triggerEditMode} class="edit-group"></span>
 							<span onClick={() => handleDeletionOfList(taskList)} class="delete-group"></span>
 						</div>
@@ -330,8 +341,8 @@ export default function TaskListComp({ taskListIndex, taskList, setTaskLists }: 
 
 							console.log("task", task);
 
-							const isDragged = task.id === draggedItemId;
-							const isHovered = task.id === hoveredItemId;
+							const isDragged = task.uuid === draggedItemId;
+							const isHovered = task.uuid === hoveredItemId;
 
 							// Build string of classes dynamically
 							let itemClasses = 'dnd-item';
@@ -342,7 +353,7 @@ export default function TaskListComp({ taskListIndex, taskList, setTaskLists }: 
 
 							return (<ListEntryComp 
 
-								key={task.id}
+								key={task.uuid}
 								task={task}
 								index={index}
 								taskList={taskList}
@@ -360,7 +371,7 @@ export default function TaskListComp({ taskListIndex, taskList, setTaskLists }: 
 					</ul>
 				</div>
 			)}
-			<form class="add-list-entry-form" onSubmit={callbackAddOfTodo}>
+			<form class="add-list-entry-form" onSubmit={(e) => ListItemService.addItemToList(e, currentTaskList.uuid, draftTaskName, currentTaskList.items.length)}>
 				<label>
 					<input 	
 						value={draftTaskName}

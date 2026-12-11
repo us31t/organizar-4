@@ -1,0 +1,56 @@
+.paged-view {
+	min-height: 80vh;
+	touch-action: pan-y;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	background: var(--contrast-color-10);
+	color: var(--contrast-color);
+
+
+	.list-page {
+		width: 50%;
+		padding: 24px;
+		box-sizing: border-box;
+		background: var(--main-color-40);
+	}
+
+	.list {
+			display: flex;
+			flex-direction: column;
+			text-align: left;
+	
+			.item {
+				padding: 1rem;
+				background-color: var(--main-color-90);
+				margin: 0.5rem 0;
+				display: flex;
+				flex-direction: row;
+				justify-content: space-between;
+
+				.menu {
+					display: flex;
+				}
+			}
+		}
+
+
+	.lists-as-list {
+
+
+		.list {
+		}
+	}
+
+
+	.tasks {
+		
+		.task {
+			
+		}
+	}
+
+
+
+}

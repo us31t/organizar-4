@@ -1,0 +1,119 @@
+.start-info {
+	font-family: handwritten;
+	font-size: 2em;
+	padding: 1rem;
+	margin: 1rem 0;
+	background-color: #334155;
+	border: 2px dashed rgb(var(--color-white));
+	box-shadow: 5px 5px 5px 0px rgba(var(--color-white), 0.2);
+	border-radius: 8px;
+	position: relative;
+	top: 2rem;
+	left: 12rem;
+	max-width: 20em;
+}
+
+.list-page {
+	width: 100%;
+
+	ul {
+		padding: 0;
+		li {
+			list-style-type: none;
+		}
+	}
+
+	.grid-lists {
+		display: flex;
+		flex-wrap: wrap;
+		width: 100%;
+		gap: 0.5rem;
+
+		/** TODO rename to entry */
+
+		.tag {
+			background: rgba(2, 108, 214, 0.8);
+			color: white;
+			padding: 0.3rem 0.6rem;
+			margin: 0.3rem;
+			border-radius: 1.3rem;
+		}
+	}
+
+	.header {
+		background: var(--contrast-color);
+		padding: 0.5rem 1rem;
+		position: sticky;
+		top: 0;
+		z-index: 20;
+		margin: 1rem 0;
+		color: var(--main-color);
+		width: 100%;
+
+		.filter {
+			h3 {
+				display: inline;
+				margin: 0 1rem 0 0;
+				position: relative;
+			}
+		}
+
+		form {
+			background: var(--main-color-10)
+		}
+		
+		.add-a-list-form {
+			padding: 1rem;
+			margin: 0 0 0.4rem 0;
+			border-top: 3px solid var(--main-color);	
+		}
+	}
+
+}
+
+@media (prefers-color-scheme: light) {
+.list-page {
+		 .lists {
+			 .tasks {
+				 .task {
+					 .wrapper {
+						 .header {
+							 .header-item {
+								 .delete {
+									display: inline-block;
+									width: 1.6rem;
+									height: 1.6rem;
+									background-image: url('/icons/delete2.svg');
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+ 
+
+
+@media screen and (max-width: 900px) {
+	.list-page {
+
+		.grid-lists {
+			.lists {
+				width: 100%;
+				.task {
+					overflow: hidden;
+					max-width: 90%;
+
+					.task-meta label {
+						display: inline-block;
+						overflow: scroll;
+						max-width: 100%;
+					}
+				}
+			}
+		}
+	}
+}

@@ -13,12 +13,12 @@ export async function exportToMarkdown(): Promise<string> {
 		const listArchivedStr = list.archived ? ` (Archived at: ${new Date(list.archived).toISOString().split('T')[0]})` : "";
 		exportMarkdown += `## ${list.name} || ${listArchivedStr}\n\n`;
 
-		if (list.items.length === 0) {
+		if (list.entries.length === 0) {
 			exportMarkdown += "_No Entries_\n\n";
 			continue;
 		}
 
-		for (const item of list.items) {
+		for (const item of list.entries) {
 			const dateStr = item.dueDate ? ` (Due: ${new Date(item.dueDate).toISOString().split('T')[0]})` : "Due: -";
 			const archivedStr = item.archived ? ` (Archived at: ${new Date(item.archived).toISOString().split('T')[0]})` : "";
 			const statusStr = item.done ? "[x]" : "[ ]";
@@ -55,7 +55,7 @@ export async function importFromMarkdown(markdown: string): Promise<void> {
 			taskList = {
 				id: uuidv7(),
 				name: name,
-				items: [],
+				entries: [],
 				archived: taskListArchivedAt
 			};
 
@@ -96,7 +96,7 @@ export async function importFromMarkdown(markdown: string): Promise<void> {
 				archived: archivedAt
 			};
 
-			taskList.items.push(todo);
+			taskList.entries.push(todo);
 		}
 	}
 

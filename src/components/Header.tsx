@@ -1,6 +1,6 @@
 import { useLocation } from 'preact-iso';
 import { useTheme } from './ThemeToggle';
-import { exportToMarkdown, importFromMarkdown } from '../pages/Todo/taskMarkdown';
+import { exportToMarkdown, importFromMarkdown } from '../pages/GridView/taskMarkdown';
 
 export function Header() {
 	const { url } = useLocation();
@@ -58,11 +58,26 @@ export function Header() {
 			alert('Fehler beim Importieren der Datei.');
 		}
 	};
+
+	const handleHardReload = async () => {
+		// 1. Clear browser Cache Storage (if using Service Workers / PWA)
+		if ("caches" in window) {
+			const cacheNames = await caches.keys();
+			await Promise.all(cacheNames.map((name) => caches.delete(name)));
+		}
+
+		// 2. Navigate with a unique timestamp to bypass HTTP cache
+		const url = new URL(window.location.href);
+		url.searchParams.set("reload", Date.now().toString());
+		window.location.replace(url.toString());
+	};
 	
 
 	return (
 		<header>
 			<nav>
+				<a href="/swipe-test">SwipeTest</a>
+				<a href="/" onClick={handleHardReload}>Reload</a>
 				{/*
 					<a href="/" class={url == '/' && 'active'}>
 					About

@@ -13,12 +13,12 @@ export async function exportToMarkdown(): Promise<string> {
 		const listArchivedStr = list.archived ? ` (Archived at: ${new Date(list.archived).toISOString().split('T')[0]})` : "";
 		exportMarkdown += `## ${list.name} || ${listArchivedStr}\n\n`;
 
-		if (list.entries.length === 0) {
+		if (list.items.length === 0) {
 			exportMarkdown += "_No Entries_\n\n";
 			continue;
 		}
 
-		for (const item of list.entries) {
+		for (const item of list.items) {
 			const dateStr = item.dueDate ? ` (Due: ${new Date(item.dueDate).toISOString().split('T')[0]})` : "Due: -";
 			const archivedStr = item.archived ? ` (Archived at: ${new Date(item.archived).toISOString().split('T')[0]})` : "";
 			const statusStr = item.done ? "[x]" : "[ ]";
@@ -53,10 +53,11 @@ export async function importFromMarkdown(markdown: string): Promise<void> {
 			const name = modifiedCurrentLine.replace("## ", "").trim();
 
 			taskList = {
-				id: uuidv7(),
+				uuid: uuidv7(),
 				name: name,
-				entries: [],
-				archived: taskListArchivedAt
+				items: [],
+				archived: taskListArchivedAt,
+				shared: null
 			};
 
 			tasksLists.push(taskList);
@@ -87,8 +88,8 @@ export async function importFromMarkdown(markdown: string): Promise<void> {
 			}
 
 			const todo: Task = {
-				id: uuidv7(),
-				listId: taskList.id,
+				uuid: uuidv7(),
+				listUuid: taskList.uuid,
 				text: cleanText,
 				dueDate: dueDate,
 				done: new Date(),
@@ -96,7 +97,7 @@ export async function importFromMarkdown(markdown: string): Promise<void> {
 				archived: archivedAt
 			};
 
-			taskList.entries.push(todo);
+			taskList.items.push(todo);
 		}
 	}
 
